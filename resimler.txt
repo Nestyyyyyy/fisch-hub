@@ -2,6 +2,7 @@ bulut.png
 dalga1.png
 dalga2.png
 halka.png
+i_acik.png
 i_ana.png
 i_av.png
 i_ay.png
@@ -9,12 +10,14 @@ i_ayar.png
 i_balik.png
 i_balik2.png
 i_baslat.png
+i_bilet.png
 i_bul.png
 i_canta.png
 i_dur.png
 i_git.png
 i_gorev.png
 i_gunes.png
+i_hesap.png
 i_ileri.png
 i_kapat.png
 i_karl.png
@@ -34,7 +37,10 @@ i_simsek.png
 i_sis.png
 i_tamam.png
 i_yagis.png
+i_yaprak.png
 i_yenile.png
+i_yildizi.png
+i_zil.png
 isik.png
 kanca.png
 kar.png
