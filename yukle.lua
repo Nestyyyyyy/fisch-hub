@@ -136,6 +136,15 @@ local function ayir(s)
 end
 local eldeki = oku(KLASOR .. "/paket.txt")
 local bende, yeni = ayir(eldeki), ayir(indir("surum.txt"))
+-- eldeki paket daha yeniyse (script guncellemeyi onceden indirdiyse, GitHub'in onbellegi hala eskiyi veriyor olabilir) o kullanilir
+local function sira(v)
+	local d, m, h, n = v.ad:match("(%d+)%.(%d+) (%d+):(%d+)")
+	return d and (tonumber(m) * 31 + tonumber(d)) * 1440 + tonumber(h) * 60 + tonumber(n) or 0
+end
+if bende and yeni then
+	local fark = sira(bende) - sira(yeni)
+	if fark > 0 and fark < 267840 or fark < -267840 then yeni = bende end
+end
 local surum = yeni or bende
 if not surum then return hata("Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene.") end
 
