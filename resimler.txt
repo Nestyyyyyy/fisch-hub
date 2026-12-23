@@ -17,6 +17,7 @@ i_dur.png
 i_git.png
 i_gorev.png
 i_gunes.png
+i_gunluk.png
 i_hesap.png
 i_ileri.png
 i_kapat.png
