@@ -1,0 +1,261 @@
+-- FISCH HUB yukleyici. Executor'a yalniz su satiri yapistir:
+-- loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
+-- Asil script anahtarla sifreli (paket.txt). Dogru anahtar bir kez girilir, bu bilgisayarda hatirlanir.
+local YER, KLASOR = "https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/", "fisch_hub"
+local dosya = readfile and writefile and isfile
+if type(getgenv) == "function" then getgenv().FISCH_YUKLE = 'loadstring(game:HttpGet("' .. YER .. 'yukle.lua"))()' end
+
+-- sha256 + chacha8 (saf Luau; string.pack/unpack ve bit32 disinda hicbir seye dayanmaz)
+local bxor, band, rrot, lrot, rsh, bnot = bit32.bxor, bit32.band, bit32.rrotate, bit32.lrotate, bit32.rshift, bit32.bnot
+local K = {}
+do
+	local function kes(x) return math.floor((x % 1) * 4294967296) end
+	local n, p = 0, 2
+	while n < 64 do
+		local asal = true
+		for d = 2, math.floor(math.sqrt(p)) do if p % d == 0 then asal = false; break end end
+		if asal then n = n + 1; K[n] = kes(p ^ (1 / 3)) end
+		p = p + 1
+	end
+end
+local function sha256(m)
+	local h1, h2, h3, h4, h5, h6, h7, h8 = 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+	local boy = #m
+	m = m .. "\128" .. string.rep("\0", (55 - boy) % 64) .. string.pack(">I4I4", 0, boy * 8)
+	local w = table.create(64, 0)
+	for o = 1, #m, 64 do
+		for i = 1, 16 do w[i] = string.unpack(">I4", m, o + i * 4 - 4) end
+		for i = 17, 64 do
+			local a, b = w[i - 15], w[i - 2]
+			w[i] = (w[i - 16] + bxor(rrot(a, 7), rrot(a, 18), rsh(a, 3)) + w[i - 7] + bxor(rrot(b, 17), rrot(b, 19), rsh(b, 10))) % 4294967296
+		end
+		local a, b, c, d, e, f, g, h = h1, h2, h3, h4, h5, h6, h7, h8
+		for i = 1, 64 do
+			local t1 = h + bxor(rrot(e, 6), rrot(e, 11), rrot(e, 25)) + bxor(band(e, f), band(bnot(e), g)) + K[i] + w[i]
+			local t2 = bxor(rrot(a, 2), rrot(a, 13), rrot(a, 22)) + bxor(band(a, b), band(a, c), band(b, c))
+			h, g, f, e, d, c, b, a = g, f, e, (d + t1) % 4294967296, c, b, a, (t1 + t2) % 4294967296
+		end
+		h1, h2, h3, h4 = (h1 + a) % 4294967296, (h2 + b) % 4294967296, (h3 + c) % 4294967296, (h4 + d) % 4294967296
+		h5, h6, h7, h8 = (h5 + e) % 4294967296, (h6 + f) % 4294967296, (h7 + g) % 4294967296, (h8 + h) % 4294967296
+	end
+	return string.pack(">I4I4I4I4I4I4I4I4", h1, h2, h3, h4, h5, h6, h7, h8)
+end
+local function onalti(s) return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end)) end
+-- anahtar + tuz -> sifre anahtari ve kontrol damgasi
+local function turet(anahtar, tuz)
+	local k = sha256(tuz .. anahtar)
+	for _ = 1, 1500 do k = sha256(k .. anahtar) end
+	return sha256(k .. "sifre"), onalti(sha256(k .. "kontrol")):sub(1, 24)
+end
+local function coz(veri, gizli, nefes)
+	local k1, k2, k3, k4, k5, k6, k7, k8 = string.unpack("<I4I4I4I4I4I4I4I4", gizli)
+	local out, n = table.create(#veri // 64 + 1), 0
+	local dolgu = (64 - #veri % 64) % 64
+	local s = veri .. string.rep("\0", dolgu)
+	local sayac = 0
+	for o = 1, #s, 64 do
+		sayac = sayac + 1
+		local a0, a1, a2, a3 = 0x61707865, 0x3320646e, 0x79622d32, 0x6b206574
+		local b0, b1, b2, b3, c0, c1, c2, c3 = k1, k2, k3, k4, k5, k6, k7, k8
+		local d0, d1, d2, d3 = sayac, 0, 0, 0
+		for _ = 1, 4 do
+			a0 = band(a0 + b0, 0xffffffff); d0 = lrot(bxor(d0, a0), 16); c0 = band(c0 + d0, 0xffffffff); b0 = lrot(bxor(b0, c0), 12); a0 = band(a0 + b0, 0xffffffff); d0 = lrot(bxor(d0, a0), 8); c0 = band(c0 + d0, 0xffffffff); b0 = lrot(bxor(b0, c0), 7)
+			a1 = band(a1 + b1, 0xffffffff); d1 = lrot(bxor(d1, a1), 16); c1 = band(c1 + d1, 0xffffffff); b1 = lrot(bxor(b1, c1), 12); a1 = band(a1 + b1, 0xffffffff); d1 = lrot(bxor(d1, a1), 8); c1 = band(c1 + d1, 0xffffffff); b1 = lrot(bxor(b1, c1), 7)
+			a2 = band(a2 + b2, 0xffffffff); d2 = lrot(bxor(d2, a2), 16); c2 = band(c2 + d2, 0xffffffff); b2 = lrot(bxor(b2, c2), 12); a2 = band(a2 + b2, 0xffffffff); d2 = lrot(bxor(d2, a2), 8); c2 = band(c2 + d2, 0xffffffff); b2 = lrot(bxor(b2, c2), 7)
+			a3 = band(a3 + b3, 0xffffffff); d3 = lrot(bxor(d3, a3), 16); c3 = band(c3 + d3, 0xffffffff); b3 = lrot(bxor(b3, c3), 12); a3 = band(a3 + b3, 0xffffffff); d3 = lrot(bxor(d3, a3), 8); c3 = band(c3 + d3, 0xffffffff); b3 = lrot(bxor(b3, c3), 7)
+			a0 = band(a0 + b1, 0xffffffff); d3 = lrot(bxor(d3, a0), 16); c2 = band(c2 + d3, 0xffffffff); b1 = lrot(bxor(b1, c2), 12); a0 = band(a0 + b1, 0xffffffff); d3 = lrot(bxor(d3, a0), 8); c2 = band(c2 + d3, 0xffffffff); b1 = lrot(bxor(b1, c2), 7)
+			a1 = band(a1 + b2, 0xffffffff); d0 = lrot(bxor(d0, a1), 16); c3 = band(c3 + d0, 0xffffffff); b2 = lrot(bxor(b2, c3), 12); a1 = band(a1 + b2, 0xffffffff); d0 = lrot(bxor(d0, a1), 8); c3 = band(c3 + d0, 0xffffffff); b2 = lrot(bxor(b2, c3), 7)
+			a2 = band(a2 + b3, 0xffffffff); d1 = lrot(bxor(d1, a2), 16); c0 = band(c0 + d1, 0xffffffff); b3 = lrot(bxor(b3, c0), 12); a2 = band(a2 + b3, 0xffffffff); d1 = lrot(bxor(d1, a2), 8); c0 = band(c0 + d1, 0xffffffff); b3 = lrot(bxor(b3, c0), 7)
+			a3 = band(a3 + b0, 0xffffffff); d2 = lrot(bxor(d2, a3), 16); c1 = band(c1 + d2, 0xffffffff); b0 = lrot(bxor(b0, c1), 12); a3 = band(a3 + b0, 0xffffffff); d2 = lrot(bxor(d2, a3), 8); c1 = band(c1 + d2, 0xffffffff); b0 = lrot(bxor(b0, c1), 7)
+		end
+		local w1, w2, w3, w4, w5, w6, w7, w8, w9, wa, wb, wc, wd, we, wf, wg = string.unpack("<I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4", s, o)
+		n = n + 1
+		out[n] = string.pack("<I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4",
+			bxor(w1, band(a0 + 0x61707865, 0xffffffff)), bxor(w2, band(a1 + 0x3320646e, 0xffffffff)), bxor(w3, band(a2 + 0x79622d32, 0xffffffff)), bxor(w4, band(a3 + 0x6b206574, 0xffffffff)),
+			bxor(w5, band(b0 + k1, 0xffffffff)), bxor(w6, band(b1 + k2, 0xffffffff)), bxor(w7, band(b2 + k3, 0xffffffff)), bxor(w8, band(b3 + k4, 0xffffffff)),
+			bxor(w9, band(c0 + k5, 0xffffffff)), bxor(wa, band(c1 + k6, 0xffffffff)), bxor(wb, band(c2 + k7, 0xffffffff)), bxor(wc, band(c3 + k8, 0xffffffff)),
+			bxor(wd, band(d0 + sayac, 0xffffffff)), bxor(we, d1), bxor(wf, d2), bxor(wg, d3))
+		if nefes and n % 1500 == 0 then nefes() end
+	end
+	return table.concat(out):sub(1, #veri)
+end
+
+local B64 = {}
+for i, c in ipairs({ ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"):byte(1, 64) }) do B64[c] = i - 1 end
+local function b64(s)
+	s = s:gsub("[^%w%+/]", "")
+	local out, n, byte, char = table.create(#s // 4 + 1), 0, string.byte, string.char
+	for i = 1, #s - 3, 4 do
+		local a, b, c, d = byte(s, i, i + 3)
+		local v = B64[a] * 262144 + B64[b] * 4096 + B64[c] * 64 + B64[d]
+		n = n + 1
+		out[n] = char(v // 65536, v // 256 % 256, v % 256)
+	end
+	local k = #s % 4
+	if k > 1 then
+		local a, b, c = byte(s, #s - k + 1, #s)
+		local v = B64[a] * 262144 + B64[b] * 4096 + (c and B64[c] * 64 or 0)
+		n = n + 1
+		out[n] = k == 3 and char(v // 65536, v // 256 % 256) or char(v // 65536)
+	end
+	return table.concat(out)
+end
+
+local function bildir(baslik, s)
+	pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = baslik, Text = tostring(s):sub(1, 180), Duration = 12 }) end)
+end
+local function oku(ad)
+	if not dosya then return nil end
+	local ok, r = pcall(function() return isfile(ad) and readfile(ad) or nil end)
+	return ok and r or nil
+end
+local function yaz(ad, s) return dosya and pcall(writefile, ad, s) or false end
+local function hata(s)
+	warn("[FISCH HUB] " .. tostring(s))
+	yaz("FISCH_HATA.txt", tostring(s))
+	bildir("Fisch Hub açılmadı", s)
+end
+local function indir(ad)
+	for i = 1, 3 do
+		local ok, r = pcall(function() return game:HttpGet(YER .. ad .. "?v=" .. os.time() .. i) end)
+		if ok and type(r) == "string" and #r > 0 and r:sub(1, 4) ~= "404:" then return r end
+		task.wait(1)
+	end
+end
+local function sade(s) return (tostring(s):upper():gsub("[^%w%-]", "")) end
+
+if not loadstring then return hata("Bu executor'da loadstring yok") end
+if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then makefolder(KLASOR) end end) end
+
+-- Ilk satir: yapi|boy|tuz|kontrol. Hem surum.txt'de hem paketin basinda var. GitHub dosyalari 5 dakika onbellekte
+-- tutuyor, ikisi farkli surumden gelebilir. Paket hep kendi basligiyla cozulur.
+local function ayir(s)
+	if not s then return nil end
+	local yapi, boy, tuz, kontrol = s:match("^([^|\n]+)|(%d+)|(%x+)|(%x+)")
+	return yapi and { ad = yapi .. "|" .. tuz, boy = tonumber(boy), tuz = tuz, kontrol = kontrol } or nil
+end
+local eldeki = oku(KLASOR .. "/paket.txt")
+local bende, yeni = ayir(eldeki), ayir(indir("surum.txt"))
+local surum = yeni or bende
+if not surum then return hata("Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene.") end
+
+---------------- anahtar
+local gizli -- o surumun cozme anahtari
+local function dogru(k, v)
+	if not k or #k < 8 then return false end
+	local g, damga = turet(k, v.tuz)
+	if damga ~= v.kontrol then return false end
+	gizli = g
+	return true
+end
+local function sor()
+	local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local eski = pg:FindFirstChild("FischHubAnahtar")
+	if eski then eski:Destroy() end
+	local function koy(sinif, ust, oz)
+		local o = Instance.new(sinif)
+		for k, v in pairs(oz) do o[k] = v end
+		o.Parent = ust
+		return o
+	end
+	local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+	local KOPUK = rgb(240, 247, 242)
+	local ekran = koy("ScreenGui", nil, { Name = "FischHubAnahtar", ResetOnSpawn = false, DisplayOrder = 60, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local kart = koy("Frame", ekran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0), Size = UDim2.fromOffset(410, 212), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = true })
+	koy("UICorner", kart, { CornerRadius = UDim.new(0, 16) })
+	koy("UIGradient", kart, { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(28, 98, 126)), ColorSequenceKeypoint.new(0.27, rgb(58, 128, 148)), ColorSequenceKeypoint.new(0.275, rgb(32, 101, 118)), ColorSequenceKeypoint.new(1, rgb(6, 32, 42)) }) })
+	koy("Frame", kart, { Position = UDim2.new(0, 0, 0.272, -1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = KOPUK, BackgroundTransparency = 0.4, BorderSizePixel = 0 })
+	local function yazi(x, y, w, h, s, boy, renk, kalin)
+		return koy("TextLabel", kart, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Text = s, TextSize = boy, TextColor3 = renk, Font = kalin and Enum.Font.GothamBold or Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
+	end
+	local ad = yazi(24, 15, 240, 28, "Fisch Hub", 22, KOPUK, true)
+	pcall(function() ad.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic) end)
+	-- samandira
+	local top = koy("Frame", kart, { Position = UDim2.new(0, 334, 0.272, -12), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(248, 250, 247), BorderSizePixel = 0 })
+	koy("UICorner", top, { CornerRadius = UDim.new(0, 11) })
+	local ust = koy("Frame", top, { Size = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true })
+	koy("UICorner", koy("Frame", ust, { Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(244, 88, 58), BorderSizePixel = 0 }), { CornerRadius = UDim.new(0, 11) })
+	yazi(24, 70, 360, 20, "Anahtarını gir", 15, KOPUK, true)
+	yazi(24, 90, 360, 16, "Bu bilgisayarda bir kez sorulur, sonra hatırlanır.", 12, rgb(176, 201, 200))
+	local kutu = koy("Frame", kart, { Position = UDim2.fromOffset(24, 116), Size = UDim2.fromOffset(268, 36), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.35, BorderSizePixel = 0 })
+	koy("UICorner", kutu, { CornerRadius = UDim.new(0, 8) })
+	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 145, 148), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
+	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = "Aç", TextSize = 14, TextColor3 = rgb(6, 32, 42), Font = Enum.Font.GothamBold })
+	koy("UICorner", ac, { CornerRadius = UDim.new(0, 18) })
+	local kapat = koy("TextButton", kart, { Position = UDim2.new(1, -40, 0, 12), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "×", TextSize = 20, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
+	local not_ = yazi(24, 162, 362, 34, "", 12, rgb(255, 160, 144))
+	local sonuc, mesgul
+	local function dene()
+		if mesgul or sonuc ~= nil then return end
+		mesgul = true
+		local k = sade(giris.Text)
+		if dogru(k, surum) then sonuc = k
+		else
+			not_.Text = k == "" and "Önce anahtarını yaz." or "Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et."
+			task.wait(0.6)
+		end
+		mesgul = false
+	end
+	ac.MouseButton1Click:Connect(dene)
+	giris.FocusLost:Connect(function(enter) if enter then dene() end end)
+	kapat.MouseButton1Click:Connect(function() if sonuc == nil then sonuc = false end end)
+	ekran.Parent = pg
+	while sonuc == nil and ekran.Parent do task.wait(0.1) end
+	ekran:Destroy()
+	return sonuc or nil
+end
+local anahtar = sade(oku(KLASOR .. "/anahtar.txt") or "")
+if not dogru(anahtar, surum) then
+	anahtar = sor()
+	if not anahtar then return end
+	yaz(KLASOR .. "/anahtar.txt", anahtar)
+end
+
+---------------- asil script
+local function ac(paket)
+	local v = ayir(paket)
+	if not v or not dogru(anahtar, v) then return nil end
+	local govde = paket:sub((paket:find("\n", 1, true) or 0) + 1)
+	if #govde ~= v.boy then return nil end
+	local s = coz(b64(govde), gizli, function() task.wait() end)
+	return s:sub(1, 8) == "FISCHHUB" and s:sub(9) or nil
+end
+local guncel = yeni ~= nil and bende ~= nil and yeni.ad == bende.ad
+local kod = guncel and ac(eldeki) or nil
+if not kod and yeni then
+	bildir("Fisch Hub", bende and "Yeni sürüm indiriliyor" or "İlk kurulum, dosyalar indiriliyor")
+	local p = indir("paket.txt")
+	kod = ac(p)
+	if kod then yaz(KLASOR .. "/paket.txt", p) end
+end
+if not kod then kod = ac(eldeki) end -- internet yok: eldeki kopya
+if not kod then return hata("Script indirilemedi. Birkaç dakika sonra tekrar dene.") end
+
+-- arayuz resimleri: yalniz eksik olanlar iner. Inmezse script yine calisir, cizim kullanir.
+if dosya and makefolder then
+	local liste, eksik, kalan = {}, {}, 0
+	local adlar = guncel and oku(KLASOR .. "/resimler.txt")
+	if not adlar then
+		adlar = indir("resimler.txt")
+		if adlar then yaz(KLASOR .. "/resimler.txt", adlar) else adlar = oku(KLASOR .. "/resimler.txt") or "" end
+	end
+	for a in adlar:gmatch("[%w_]+%.png") do liste[#liste + 1] = a end
+	for _, a in ipairs(liste) do if not oku(KLASOR .. "/" .. a) then eksik[#eksik + 1] = a end end
+	for i = 1, math.min(8, #eksik) do
+		kalan = kalan + 1
+		task.spawn(function()
+			for j = i, #eksik, 8 do
+				local r = indir("fisch_hub/" .. eksik[j])
+				if r and r:sub(2, 4) == "PNG" then yaz(KLASOR .. "/" .. eksik[j], r) end
+			end
+			kalan = kalan - 1
+		end)
+	end
+	local t = os.clock()
+	while kalan > 0 and os.clock() - t < 20 do task.wait(0.1) end
+end
+
+local calistir, neden = loadstring(kod, "=FischHub")
+if not calistir then return hata("Derlenmedi: " .. tostring(neden)) end
+local tamam, sorun = xpcall(calistir, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+if not tamam then hata(sorun) end
