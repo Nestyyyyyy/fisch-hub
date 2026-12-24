@@ -61,6 +61,7 @@ kar.png
 kopuk.png
 noel_amp1.png
 noel_amp2.png
+noel_dugme.png
 noel_kar.png
 noel_kiyi.png
 noel_tel.png
