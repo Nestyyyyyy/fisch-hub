@@ -142,8 +142,9 @@ local function sira(v)
 	return d and (tonumber(m) * 31 + tonumber(d)) * 1440 + tonumber(h) * 60 + tonumber(n) or 0
 end
 if bende and yeni then
-	local fark = sira(bende) - sira(yeni)
-	if fark > 0 and fark < 267840 or fark < -267840 then yeni = bende end
+	-- tarihte yil yok. Onbellek dakikalarla olculur: eldeki en cok bir gun ileriyse o gecerli, degilse sitedeki yenidir
+	local fark = (sira(bende) - sira(yeni)) % 535680
+	if fark > 0 and fark < 1440 then yeni = bende end
 end
 local surum = yeni or bende
 if not surum then return hata("Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene.") end
@@ -229,6 +230,15 @@ local function ac(paket)
 	local s = coz(b64(govde), gizli, function() task.wait() end)
 	return s:sub(1, 8) == "FISCHHUB" and s:sub(9) or nil
 end
+-- diskteki kopyanin ortasi bozulduysa cozulur ama derlenmez: o zaman paket yeniden indirilsin
+local neden
+local function derle(paket)
+	local s = ac(paket)
+	if not s then return nil end
+	local f, e = loadstring(s, "=FischHub")
+	neden = not f and tostring(e) or neden
+	return f
+end
 -- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
 if type(getgenv) == "function" then
 	getgenv().FISCH_VERI_AL = function()
@@ -248,32 +258,34 @@ if type(getgenv) == "function" then
 	end
 end
 local guncel = yeni ~= nil and bende ~= nil and yeni.ad == bende.ad
-local kod = guncel and ac(eldeki) or nil
-if not kod and yeni then
+local calistir = guncel and derle(eldeki) or nil
+if not calistir and yeni then
 	bildir("Fisch Hub", bende and "Yeni sürüm indiriliyor" or "İlk kurulum, dosyalar indiriliyor")
 	local p = indir("paket.txt")
-	kod = ac(p)
-	if kod then yaz(KLASOR .. "/paket.txt", p) end
+	calistir = derle(p)
+	if calistir then yaz(KLASOR .. "/paket.txt", p) end
 end
-if not kod then kod = ac(eldeki) end -- internet yok: eldeki kopya
-if not kod then return hata("Script indirilemedi. Birkaç dakika sonra tekrar dene.") end
+if not calistir and not guncel then calistir = derle(eldeki) end -- internet yok: eldeki kopya
+if not calistir then return hata(neden and "Derlenmedi: " .. neden or "Script indirilemedi. Birkaç dakika sonra tekrar dene.") end
 
 -- arayuz resimleri: yalniz eksik olanlar iner. Inmezse script yine calisir, cizim kullanir.
 if dosya and makefolder then
 	local liste, eksik, kalan = {}, {}, 0
-	local adlar = guncel and oku(KLASOR .. "/resimler.txt")
+	local function liste_mi(s) return s and s:find("^%s*[%w_]+%.png") and s or nil end -- "429: Too Many Requests" gibi sayfalar liste sanilmasin
+	local function tam(s) return s and s:sub(2, 4) == "PNG" and s:sub(-12):find("IEND", 1, true) ~= nil end -- yarim inen resim yeniden iner
+	local adlar = guncel and liste_mi(oku(KLASOR .. "/resimler.txt"))
 	if not adlar then
-		adlar = indir("resimler.txt")
+		adlar = liste_mi(indir("resimler.txt"))
 		if adlar then yaz(KLASOR .. "/resimler.txt", adlar) else adlar = oku(KLASOR .. "/resimler.txt") or "" end
 	end
 	for a in adlar:gmatch("[%w_]+%.png") do liste[#liste + 1] = a end
-	for _, a in ipairs(liste) do if not oku(KLASOR .. "/" .. a) then eksik[#eksik + 1] = a end end
+	for _, a in ipairs(liste) do if not tam(oku(KLASOR .. "/" .. a)) then eksik[#eksik + 1] = a end end
 	for i = 1, math.min(8, #eksik) do
 		kalan = kalan + 1
 		task.spawn(function()
 			for j = i, #eksik, 8 do
 				local r = indir("fisch_hub/" .. eksik[j])
-				if r and r:sub(2, 4) == "PNG" then yaz(KLASOR .. "/" .. eksik[j], r) end
+				if tam(r) then yaz(KLASOR .. "/" .. eksik[j], r) end
 			end
 			kalan = kalan - 1
 		end)
@@ -282,7 +294,5 @@ if dosya and makefolder then
 	while kalan > 0 and os.clock() - t < 20 do task.wait(0.1) end
 end
 
-local calistir, neden = loadstring(kod, "=FischHub")
-if not calistir then return hata("Derlenmedi: " .. tostring(neden)) end
 local tamam, sorun = xpcall(calistir, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
-if not tamam then hata(sorun) end
+if not tamam then hata(sorun) elseif oku("FISCH_HATA.txt") then yaz("FISCH_HATA.txt", "") end -- dunku hata bugunku sanilmasin
