@@ -1,3 +1,4 @@
+balik_golge.png
 bulut.png
 dalga1.png
 dalga2.png
@@ -30,6 +31,7 @@ i_hesap.png
 i_ileri.png
 i_kapat.png
 i_karl.png
+i_kas.png
 i_kilit.png
 i_kitap.png
 i_kucult.png
@@ -52,10 +54,19 @@ i_yenile.png
 i_yildizi.png
 i_zil.png
 isik.png
+kabarcik.png
 kanca.png
+kanca_noel.png
 kar.png
 kopuk.png
+noel_amp1.png
+noel_amp2.png
+noel_kar.png
+noel_kiyi.png
+noel_tel.png
+noel_tepe.png
 pusula.png
 samandira.png
+samandira_noel.png
 yagmur.png
 yildiz.png
