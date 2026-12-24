@@ -229,6 +229,24 @@ local function ac(paket)
 	local s = coz(b64(govde), gizli, function() task.wait() end)
 	return s:sub(1, 8) == "FISCHHUB" and s:sub(9) or nil
 end
+-- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
+if type(getgenv) == "function" then
+	getgenv().FISCH_VERI_AL = function()
+		local eski = oku(KLASOR .. "/veri.txt")
+		local v, b = ayir(indir("veri_surum.txt")), ayir(eski)
+		local p = b and (not v or v.ad == b.ad) and eski or nil
+		if not p then
+			bildir("Fisch Hub", "Oyun bilgisi indiriliyor, birkaç saniye sürer")
+			p = indir("veri.txt")
+		end
+		local s = p and ac(p)
+		if not s then error("veri paketi alinamadi", 0) end
+		if p ~= eski then yaz(KLASOR .. "/veri.txt", p) end
+		local f, neden = loadstring(s, "=FischVeri")
+		if not f then error("veri paketi derlenmedi: " .. tostring(neden), 0) end
+		return f()
+	end
+end
 local guncel = yeni ~= nil and bende ~= nil and yeni.ad == bende.ad
 local kod = guncel and ac(eldeki) or nil
 if not kod and yeni then
