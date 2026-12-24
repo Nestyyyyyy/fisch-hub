@@ -62,8 +62,10 @@ kopuk.png
 noel_amp1.png
 noel_amp2.png
 noel_dugme.png
+noel_hediye.png
 noel_kar.png
 noel_kiyi.png
+noel_kizak.png
 noel_tel.png
 noel_tepe.png
 pusula.png
