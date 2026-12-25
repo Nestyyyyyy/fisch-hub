@@ -24,6 +24,7 @@ i_bul.png
 i_canta.png
 i_dur.png
 i_eksi.png
+i_etkin.png
 i_git.png
 i_gorev.png
 i_gunes.png

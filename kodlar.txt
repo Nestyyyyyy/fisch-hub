@@ -1,9 +1,9 @@
 # Fisch kodlari. Satir: kod|eklendi|biter (UTC)|seviye|odul. Hub bunu acilista ve "Kodlari oku" ile okur, yeni surum gerekmez.
-ImSoGreen|2026-12-24|||
-ImSoRed|2026-12-24|||
-MerryChristmas|2026-12-24|2026-12-27 17:00|25|500 naneşekeri, Lucky+ ve Insight IV
+ImSoGreen|2026-12-24|||Spectral Nevermoor olta görünümü (rehbere göre)
+ImSoRed|2026-12-24|||Fire Nevermoor olta görünümü (rehbere göre)
+MerryChristmas|2026-12-24|2026-12-27 17:00|25|500 naneşekeri, Santa görünümü (Him), 15 Northstar Bait, 90 kış yemi, unvan
 MerryFischmas3|2026-12-23|2027-01-09 17:00||250 naneşekeri, 30 dakika Insight IV
-SuperSecretMikuCode249|2026-12-24|2026-12-25 17:00|25|Miku's Melody oltası
-Chess|2026-12-19|||Satranç masası
+SuperSecretMikuCode249|2026-12-24|2026-12-25 17:00|25|Miku's Melody oltası, yem ve kümeler
+Chess|2026-12-19|||Akvaryum için satranç masası
 CARBON|2026-12-01|||Carbon şamandırası
 ImFreezing|2026-12-14|2026-12-21 17:00||Naneşekeri ve Gingerbread Grub
