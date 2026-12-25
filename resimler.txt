@@ -9,6 +9,7 @@ harita_kutup.png
 harita_kuzey.png
 i_acik.png
 i_ana.png
+i_arac.png
 i_arti.png
 i_av.png
 i_ay.png
