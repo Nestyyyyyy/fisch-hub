@@ -115,12 +115,21 @@ local function hata(s)
 	yaz("FISCH_HATA.txt", tostring(s))
 	bildir("Fisch Hub açılmadı", s)
 end
-local function indir(ad)
-	for i = 1, 3 do
-		local ok, r = pcall(function() return game:HttpGet(YER .. ad .. "?v=" .. os.time() .. i) end)
-		if ok and type(r) == "string" and #r > 0 and r:sub(1, 4) ~= "404:" then return r end
-		task.wait(1)
+local function indir(ad, sinir, kez) -- sinir: bir denemenin en uzun suresi (sn). Internet hic cevap vermezse acilis sonsuza kadar beklemesin
+	local iyi -- onceki denemenin gec gelen cevabi da gecerli
+	for i = 1, kez or 3 do
+		local bitti
+		task.spawn(function()
+			local ok, r = pcall(function() return game:HttpGet(YER .. ad .. "?v=" .. os.time() .. i) end)
+			if ok and type(r) == "string" and #r > 0 and r:sub(1, 4) ~= "404:" then iyi = iyi or r end
+			bitti = true
+		end)
+		local t = os.clock()
+		while not (iyi or bitti) and os.clock() - t < (sinir or 25) do task.wait(0.05) end
+		if iyi then return iyi end
+		if i < (kez or 3) then task.wait(1) end
 	end
+	return iyi
 end
 local function sade(s) return (tostring(s):upper():gsub("[^%w%-]", "")) end
 
@@ -132,10 +141,11 @@ if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then 
 local function ayir(s)
 	if not s then return nil end
 	local yapi, boy, tuz, kontrol = s:match("^([^|\n]+)|(%d+)|(%x+)|(%x+)")
-	return yapi and { ad = yapi .. "|" .. tuz, boy = tonumber(boy), tuz = tuz, kontrol = kontrol } or nil
+	return yapi and { ad = yapi .. "|" .. tuz, yapi = yapi, boy = tonumber(boy), tuz = tuz, kontrol = kontrol } or nil
 end
 local eldeki = oku(KLASOR .. "/paket.txt")
-local bende, yeni = ayir(eldeki), ayir(indir("surum.txt"))
+local bende = ayir(eldeki)
+local yeni = ayir(indir("surum.txt", 12, bende and 2 or 3)) -- elde kopya varken uzun beklenmez
 -- eldeki paket daha yeniyse (script guncellemeyi onceden indirdiyse, GitHub'in onbellegi hala eskiyi veriyor olabilir) o kullanilir
 local function sira(v)
 	local d, m, h, n = v.ad:match("(%d+)%.(%d+) (%d+):(%d+)")
@@ -231,14 +241,18 @@ local function ac(paket)
 	return s:sub(1, 8) == "FISCHHUB" and s:sub(9) or nil
 end
 -- diskteki kopyanin ortasi bozulduysa cozulur ama derlenmez: o zaman paket yeniden indirilsin
-local neden
+local neden, son, bozuk -- son: derlenen son paket, bozuk: saglam inip de derlenmeyen paketin yapisi
 local function derle(paket)
 	local s = ac(paket)
 	if not s then return nil end
 	local f, e = loadstring(s, "=FischHub")
 	neden = not f and tostring(e) or neden
+	if f then son = paket else bozuk = ayir(paket).yapi end
 	return f
 end
+-- En son sorunsuz acilan surum ayri durur: yeni surum acilirken cokerse o acilir, kullanici hub'siz kalmaz (26.12 5.2'de kalmisti)
+local SAGLAM = KLASOR .. "/paket_saglam.txt"
+local G = type(getgenv) == "function" and getgenv() or _G
 -- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
 if type(getgenv) == "function" then
 	getgenv().FISCH_VERI_AL = function()
@@ -247,7 +261,7 @@ if type(getgenv) == "function" then
 		local p = b and (not v or v.ad == b.ad) and eski or nil
 		if not p then
 			bildir("Fisch Hub", "Oyun bilgisi indiriliyor, birkaç saniye sürer")
-			p = indir("veri.txt")
+			p = indir("veri.txt", 120)
 		end
 		local s = p and ac(p)
 		if not s then error("veri paketi alinamadi", 0) end
@@ -259,13 +273,23 @@ if type(getgenv) == "function" then
 end
 local guncel = yeni ~= nil and bende ~= nil and yeni.ad == bende.ad
 local calistir = guncel and derle(eldeki) or nil
+local function yenile(sinir, kez)
+	local p = indir("paket.txt", sinir, kez)
+	local f = derle(p)
+	if not f then return nil end
+	local v = ayir(p)
+	if bende and bende.ad ~= v.ad and bende.yapi ~= bozuk and not oku(SAGLAM) then yaz(SAGLAM, eldeki) end -- ustune yazilmadan: yeni surum cokerse donulecek yer kalsin
+	yaz(KLASOR .. "/paket.txt", p)
+	return f
+end
+local elde = bende and not guncel -- acilabilecek eski kopya var: uzun beklenmez, o acilir ve yenisini arkada kendisi indirir
 if not calistir and yeni then
 	bildir("Fisch Hub", bende and "Yeni sürüm indiriliyor" or "İlk kurulum, dosyalar indiriliyor")
-	local p = indir("paket.txt")
-	calistir = derle(p)
-	if calistir then yaz(KLASOR .. "/paket.txt", p) end
+	calistir = yenile(elde and 75 or 300, elde and 1 or 3)
 end
 if not calistir and not guncel then calistir = derle(eldeki) end -- internet yok: eldeki kopya
+if not calistir then calistir = derle(oku(SAGLAM)) end
+if not calistir and yeni and elde then calistir = yenile(300, 2) end -- eldeki kopya da acilmadi
 if not calistir then return hata(neden and "Derlenmedi: " .. neden or "Script indirilemedi. Birkaç dakika sonra tekrar dene.") end
 
 -- arayuz resimleri: yalniz eksik olanlar iner. Inmezse script yine calisir, cizim kullanir.
@@ -274,6 +298,7 @@ if dosya and makefolder then
 	local function liste_mi(s) return s and s:find("^%s*[%w_]+%.png") and s or nil end -- "429: Too Many Requests" gibi sayfalar liste sanilmasin
 	local function tam(s) return s and s:sub(2, 4) == "PNG" and s:sub(-12):find("IEND", 1, true) ~= nil end -- yarim inen resim yeniden iner
 	local adlar = guncel and liste_mi(oku(KLASOR .. "/resimler.txt"))
+	if not yeni then adlar = "" end -- internet cevap vermiyor: resimler de inmez, bosuna beklenmez
 	if not adlar then
 		adlar = liste_mi(indir("resimler.txt"))
 		if adlar then yaz(KLASOR .. "/resimler.txt", adlar) else adlar = oku(KLASOR .. "/resimler.txt") or "" end
@@ -294,5 +319,25 @@ if dosya and makefolder then
 	while kalan > 0 and os.clock() - t < 20 do task.wait(0.1) end
 end
 
-local tamam, sorun = xpcall(calistir, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
-if not tamam then hata(sorun) elseif oku("FISCH_HATA.txt") then yaz("FISCH_HATA.txt", "") end -- dunku hata bugunku sanilmasin
+local function baslat(f) return xpcall(f, function(e) return tostring(e) .. "\n" .. debug.traceback() end) end
+local simdiki, saglam = ayir(son), ayir(oku(SAGLAM))
+local ESKIYLE = "Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir"
+-- FISCH_BOZUK: acilan eski surum bu yapiyi "yeni surum" diye yeniden acmaya kalkmasin (core_update.lua)
+G.FISCH_BOZUK = bozuk and simdiki and bozuk ~= simdiki.yapi and bozuk or nil
+local tamam, sorun = baslat(calistir)
+if tamam then
+	if G.FISCH_BOZUK then yaz("FISCH_HATA.txt", "derlenmedi " .. G.FISCH_BOZUK .. ": " .. tostring(neden))
+	elseif oku("FISCH_HATA.txt") then yaz("FISCH_HATA.txt", "") end -- dunku hata bugunku sanilmasin
+	if simdiki and G.FISCH_ACIK == simdiki.yapi and not (saglam and saglam.ad == simdiki.ad) then yaz(SAGLAM, son) end -- FISCH_ACIK: menu sonuna kadar kuruldu
+	if G.FISCH_BOZUK then bildir("Fisch Hub", ESKIYLE) end
+	return
+end
+hata(sorun)
+if G.FISCH_ACIK and not (simdiki and G.FISCH_ACIK == simdiki.yapi) then return end -- saglam bir kopya zaten acik
+if not (simdiki and saglam and saglam.ad ~= simdiki.ad) then return end
+local f = derle(oku(SAGLAM))
+if not f then return end
+G.FISCH_BOZUK = simdiki.yapi
+tamam, sorun = baslat(f)
+if tamam then bildir("Fisch Hub", ESKIYLE)
+else yaz("FISCH_HATA.txt", oku("FISCH_HATA.txt") .. "\n\nonceki surum da acilmadi: " .. tostring(sorun)) end
