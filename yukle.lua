@@ -2,7 +2,7 @@
 -- loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
 -- Asil script sifreli (paket.txt). Key siteden alinir, suresi dolana kadar bu bilgisayarda hatirlanir.
 local YER, KLASOR = "https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/", "fisch_hub"
-local SUNUCU = "https://fischhub-key.solstice-hub.workers.dev" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken paket FISCH_ANAHTAR ile acilir (yalniz deneme)
+local SUNUCU = "https://key.solstice-hub.workers.dev" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken paket FISCH_ANAHTAR ile acilir (yalniz deneme)
 local dosya = readfile and writefile and isfile
 if type(getgenv) == "function" then getgenv().FISCH_YUKLE = 'loadstring(game:HttpGet("' .. YER .. 'yukle.lua"))()' end
 
