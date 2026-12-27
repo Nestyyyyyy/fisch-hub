@@ -102,7 +102,7 @@ local function b64(s)
 	return table.concat(out)
 end
 
--- DIL: script icindeki secim (dil.json); yoksa scripti daha once kullanan Turkce, yeni gelen Roblox'unun dilini gorur (kod/dil.lua ile ayni kural)
+-- DIL: herkes Ingilizce baslar; dil.json'da elle secilmis Turkce varsa Turkce (kod/dil.lua ile ayni kural)
 local EN = {
 	["Solstice açılmadı"] = "Solstice did not open",
 	["Bu executor'da loadstring yok"] = "This executor has no loadstring",
@@ -136,16 +136,11 @@ local EN = {
 	["Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir"] = "The new version could not open, so the previous one did. It updates itself when the fix arrives",
 	[" daha geçerli"] = "",
 }
-local INGILIZCE = false
+local INGILIZCE = true -- 1.0: herkes Ingilizce baslar, Turkce elle secildiyse ("sec") gecer (kod/dil.lua ile ayni kural)
 do
 	local ok, d = pcall(function() return isfile("fisch_hub/dil.json") and readfile("fisch_hub/dil.json") or "" end)
 	d = ok and tostring(d) or ""
-	if d:find('"en"', 1, true) then INGILIZCE = true
-	elseif not d:find('"tr"', 1, true) then
-		local ok1, eski = pcall(function() return isfile("FISCH_HUB_AYAR.json") end)
-		local ok2, yerel = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
-		INGILIZCE = ok1 and not eski and ok2 and type(yerel) == "string" and yerel:lower():sub(1, 2) ~= "tr"
-	end
+	if d:find('"tr"', 1, true) and d:find('"sec"', 1, true) then INGILIZCE = false end
 end
 local function T(s) return INGILIZCE and EN[s] or s end
 
@@ -232,7 +227,7 @@ local function sunucudan(k, v)
 	local var = IZIN[v.tuz]
 	if var then gizli = var; return true end
 	local sarma = SARMA[v.tuz]
-	if not sarma then ret = T("Yeni sürüm indirilemedi. İnternetini kontrol et, sonra tekrar dene."); return false end
+	if not sarma then ret = "Yeni sürüm indirilemedi. İnternetini kontrol et, sonra tekrar dene."; return false end
 	local iz = onalti(sha256("iz" .. k)):sub(1, 16)
 	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
 	local g, b, t = r:match("^OK|(%x+)|(%d+)|(%d+)")
@@ -240,14 +235,14 @@ local function sunucudan(k, v)
 	for tz, i, gg, bb in (oku(IZIN_YER) or ""):gmatch("(%x+)|(%x+)|(%x+)|(%d+)") do
 		if i == iz then
 			if not g and tz == v.tuz and not r:find("^HAYIR|") then
-				if tonumber(bb) > 0 and tonumber(bb) < os.time() then ret = T("Keyinin süresi doldu. Yeni key al."); return false end
+				if tonumber(bb) > 0 and tonumber(bb) < os.time() then ret = "Keyinin süresi doldu. Yeni key al."; return false end
 				g, b = gg, bb
 			elseif tz ~= v.tuz then satirlar[#satirlar + 1] = table.concat({ tz, i, gg, bb }, "|") end
 		end
 	end
 	if not g or #g ~= 64 then
 		ret = r:match("^HAYIR|%w+|(.+)$")
-		if ret then yaz(IZIN_YER, "") else ret = T("Key sunucusu cevap vermiyor. Birkaç dakika sonra tekrar dene.") end
+		if ret then yaz(IZIN_YER, "") else ret = "Key sunucusu cevap vermiyor. Birkaç dakika sonra tekrar dene." end
 		return false
 	end
 	if t then
@@ -286,6 +281,8 @@ local function sor(neden)
 	local function yazi(x, y, w, h, s, boy, renk, kalin)
 		return koy("TextLabel", kart, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Text = s, TextSize = boy, TextColor3 = renk, Font = kalin and Enum.Font.GothamBold or Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
 	end
+	local DEGISEN, simdiki = {}, nil -- dil dugmesine basinca yeniden yazilanlar
+	local function dilde(o, s) DEGISEN[#DEGISEN + 1] = { o, s }; o.Text = T(s); return o end
 	local ad = yazi(24, 15, 240, 28, "Solstice", 22, KOPUK, true)
 	pcall(function() ad.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic) end)
 	-- samandira
@@ -293,36 +290,63 @@ local function sor(neden)
 	koy("UICorner", top, { CornerRadius = UDim.new(0, 11) })
 	local ust = koy("Frame", top, { Size = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true })
 	koy("UICorner", koy("Frame", ust, { Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(244, 88, 58), BorderSizePixel = 0 }), { CornerRadius = UDim.new(0, 11) })
-	yazi(24, 70, 360, 20, SUNUCU ~= "" and T("Keyini gir") or T("Anahtarını gir"), 15, KOPUK, true)
-	yazi(24, 90, 360, 16, SUNUCU ~= "" and T("Süresi dolana kadar bir daha sorulmaz.") or T("Bu bilgisayarda bir kez sorulur, sonra hatırlanır."), 12, rgb(176, 201, 200))
+	dilde(yazi(24, 70, 360, 20, "", 15, KOPUK, true), SUNUCU ~= "" and "Keyini gir" or "Anahtarını gir")
+	dilde(yazi(24, 90, 360, 16, "", 12, rgb(176, 201, 200)), SUNUCU ~= "" and "Süresi dolana kadar bir daha sorulmaz." or "Bu bilgisayarda bir kez sorulur, sonra hatırlanır.")
 	local kutu = koy("Frame", kart, { Position = UDim2.fromOffset(24, 116), Size = UDim2.fromOffset(268, 36), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.35, BorderSizePixel = 0 })
 	koy("UICorner", kutu, { CornerRadius = UDim.new(0, 8) })
 	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = SUNUCU ~= "" and "FH-XXXXX-XXXXX-XXXXX" or "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 145, 148), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
 	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = T("Aç"), TextSize = 14, TextColor3 = rgb(6, 32, 42), Font = Enum.Font.GothamBold })
 	koy("UICorner", ac, { CornerRadius = UDim.new(0, 18) })
+	dilde(ac, "Aç")
 	local kapat = koy("TextButton", kart, { Position = UDim2.new(1, -40, 0, 12), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "×", TextSize = 20, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
-	local not_ = yazi(24, 162, SUNUCU ~= "" and 268 or 362, 34, neden or "", 12, rgb(255, 160, 144))
+	local not_ = yazi(24, 162, SUNUCU ~= "" and 268 or 362, 34, "", 12, rgb(255, 160, 144))
+	local function de(s, ek) simdiki = { s, ek or "" }; not_.Text = T(s) .. simdiki[2] end
+	de(neden or "")
 	if SUNUCU ~= "" then
-		if not neden then not_.Text, not_.TextColor3 = T("Keyin yoksa Key al'a bas, ücretsiz."), rgb(176, 201, 200) end
+		if not neden then de("Keyin yoksa Key al'a bas, ücretsiz."); not_.TextColor3 = rgb(176, 201, 200) end
 		local al = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 162), Size = UDim2.fromOffset(84, 32), BackgroundColor3 = rgb(20, 78, 96), BorderSizePixel = 0, Text = T("Key al"), TextSize = 13, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
 		koy("UICorner", al, { CornerRadius = UDim.new(0, 16) })
+		dilde(al, "Key al")
 		al.MouseButton1Click:Connect(function()
 			local ok = pcall(function() (setclipboard or toclipboard)(SUNUCU .. "/al") end)
 			not_.TextColor3 = rgb(176, 201, 200)
-			not_.Text = ok and T("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.") or T("Tarayıcında şu adresi aç: ") .. SUNUCU:gsub("^https://", "") .. "/al"
+			if ok then de("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.") else de("Tarayıcında şu adresi aç: ", SUNUCU:gsub("^https://", "") .. "/al") end
 		end)
 	end
+	-- dil: sag ustte, secili olan dolu durur. Secim script icinde de gecer
+	local dil = koy("Frame", kart, { Name = "Dil", Position = UDim2.fromOffset(302, 14), Size = UDim2.fromOffset(62, 24), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.45, BorderSizePixel = 0 })
+	koy("UICorner", dil, { CornerRadius = UDim.new(0, 12) })
+	local DL = {}
+	local function dilYaz()
+		for _, e in ipairs(DL) do
+			local sec = INGILIZCE == e[2]
+			e[1].BackgroundTransparency, e[1].TextColor3 = sec and 0 or 1, sec and rgb(6, 32, 42) or KOPUK
+		end
+		for _, e in ipairs(DEGISEN) do e[1].Text = T(e[2]) end
+		if simdiki then not_.Text = T(simdiki[1]) .. simdiki[2] end
+	end
+	for i, d in ipairs({ { "EN", true }, { "TR", false } }) do
+		local b = koy("TextButton", dil, { Position = UDim2.fromOffset(i * 30 - 28, 2), Size = UDim2.fromOffset(28, 20), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = d[1], TextSize = 11, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
+		koy("UICorner", b, { CornerRadius = UDim.new(0, 10) })
+		DL[i] = { b, d[2] }
+		b.MouseButton1Click:Connect(function()
+			INGILIZCE = d[2]
+			yaz(KLASOR .. "/dil.json", d[2] and '{"dil":"en","sec":true}' or '{"dil":"tr","sec":true}')
+			dilYaz()
+		end)
+	end
+	dilYaz()
 	local sonuc, mesgul
 	local function dene()
 		if mesgul or sonuc ~= nil then return end
 		mesgul = true
 		local k = sade(giris.Text)
 		ret = nil
-		if SUNUCU ~= "" and k ~= "" then not_.TextColor3 = rgb(176, 201, 200); not_.Text = T("Bakılıyor...") end
+		if SUNUCU ~= "" and k ~= "" then not_.TextColor3 = rgb(176, 201, 200); de("Bakılıyor...") end
 		if dogru(k, surum) then sonuc = k
 		else
 			not_.TextColor3 = rgb(255, 160, 144)
-			not_.Text = k == "" and (SUNUCU ~= "" and T("Önce keyini yaz.") or T("Önce anahtarını yaz.")) or ret or SUNUCU ~= "" and T("Bu key geçmiyor. Harfleri ve tireleri kontrol et.") or T("Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et.")
+			de(k == "" and (SUNUCU ~= "" and "Önce keyini yaz." or "Önce anahtarını yaz.") or ret or SUNUCU ~= "" and "Bu key geçmiyor. Harfleri ve tireleri kontrol et." or "Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et.")
 			task.wait(0.6)
 		end
 		mesgul = false
@@ -370,6 +394,7 @@ local SAGLAM = KLASOR .. "/paket_saglam.txt"
 local G = type(getgenv) == "function" and getgenv() or _G
 -- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
 if type(getgenv) == "function" then
+	getgenv().FISCH_SITE = SUNUCU ~= "" and SUNUCU or nil -- anlik kisi sayisi (kod/core_sayac.lua)
 	getgenv().FISCH_VERI_AL = function()
 		local eski = oku(KLASOR .. "/veri.txt")
 		local v, b = ayir(indir("veri_surum.txt")), ayir(eski)
