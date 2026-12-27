@@ -209,8 +209,9 @@ if not surum then return hata(T("Sürüm bilgisi alınamadı. İnternetini kontr
 ---------------- anahtar
 local gizli -- o surumun cozme anahtari
 local cevap, uzar, fark = nil, false, 0 -- cevap: sunucunun son sozu ("ok", "hayir", nil: cevap yok). uzar: key sayfadan alinmis, suresi uzatilabilir. fark: sunucunun saati - bu bilgisayarin saati
+local yon = false -- yonetici keyi: yalniz sitenin yonetim panelinden verilir, scriptte Yönetici bolumunu acar
 local ret, bitis -- ret: sunucu bu keyi neden kabul etmedi. bitis: keyin son ani (0: suresiz)
-local IZIN, IZIN_YER = {}, KLASOR .. "/izin.txt" -- tuz -> {anahtar, bitis}. Diskteki kopya yalniz sunucu CEVAP VERMEZSE kullanilir
+local IZIN, IZIN_YER = {}, KLASOR .. "/izin.txt" -- satir: tuz|key izi|anahtar|bitis[|y] (y: yonetici keyi). Diskteki kopya yalniz sunucu CEVAP VERMEZSE kullanilir
 local function cihaz() -- kimlik disari cikmaz, yalniz ozeti gider
 	local id
 	for _, f in ipairs({ function() return gethwid() end, function() return game:GetService("RbxAnalyticsService"):GetClientId() end }) do
@@ -235,14 +236,14 @@ local function sunucudan(k, v)
 	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
 	local g, b, t = r:match("^OK|(%x+)|(%d+)|(%d+)")
 	cevap = g and "ok" or r:find("^HAYIR|") and "hayir" or nil
-	if t then uzar, fark = r:find("|al$") ~= nil, tonumber(t) - os.time() end
+	if t then uzar, yon, fark = r:find("|al$") ~= nil, r:find("|yon$") ~= nil, tonumber(t) - os.time() end
 	local satirlar = {}
-	for tz, i, gg, bb in (oku(IZIN_YER) or ""):gmatch("(%x+)|(%x+)|(%x+)|(%d+)") do
+	for tz, i, gg, bb, y in (oku(IZIN_YER) or ""):gmatch("(%x+)|(%x+)|(%x+)|(%d+)(|?y?)") do
 		if i == iz then
 			if not g and tz == v.tuz and not r:find("^HAYIR|") then
 				if tonumber(bb) > 0 and tonumber(bb) < os.time() then ret = "Keyinin süresi doldu. Yeni key al."; return false end
-				g, b = gg, bb
-			elseif tz ~= v.tuz then satirlar[#satirlar + 1] = table.concat({ tz, i, gg, bb }, "|") end
+				g, b, yon = gg, bb, y == "|y"
+			elseif tz ~= v.tuz then satirlar[#satirlar + 1] = table.concat({ tz, i, gg, bb }, "|") .. y end
 		end
 	end
 	if not g or #g ~= 64 then
@@ -251,7 +252,7 @@ local function sunucudan(k, v)
 		return false
 	end
 	if t then
-		table.insert(satirlar, 1, table.concat({ v.tuz, iz, g, b }, "|"))
+		table.insert(satirlar, 1, table.concat({ v.tuz, iz, g, b }, "|") .. (yon and "|y" or ""))
 		yaz(IZIN_YER, table.concat(satirlar, "\n", 1, math.min(4, #satirlar))) -- paket, saglam kopya, veri
 	end
 	gizli = g:gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end)
@@ -424,6 +425,7 @@ if type(getgenv) == "function" then
 	getgenv().FISCH_KEY = SUNUCU ~= "" and {
 		kalan = function() return bitis and bitis > 0 and bitis - os.time() - fark or nil end, -- saniye; nil: suresiz
 		uzar = function() return uzar end,
+		yon = function() return yon end,
 		sor = function() -- "ok" (sure tazelendi), "hayir" ve sebebi, nil: sunucu cevap vermedi
 			local eski, g = IZIN[surum.tuz], gizli
 			IZIN[surum.tuz], cevap = nil, nil
