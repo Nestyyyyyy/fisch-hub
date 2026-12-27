@@ -183,6 +183,9 @@ if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then 
 
 -- Ilk satir: yapi|boy|tuz|kontrol. Hem surum.txt'de hem paketin basinda var. GitHub dosyalari 5 dakika onbellekte
 -- tutuyor, ikisi farkli surumden gelebilir. Paket hep kendi basligiyla cozulur.
+-- Her oyunun paketi ayri dosyada: apl_paket.txt, apl_surum.txt (Anime Pixel Legends). Fisch'inki on eksiz. Key, resimler ve site ortak.
+local ON = game.GameId == 10774764208 and "apl_" or ""
+local PAKET = KLASOR .. "/" .. ON .. "paket.txt"
 local SARMA = {} -- tuz -> cozme anahtarinin key sunucusuna kilitli hali (basligin 5. alani, eski surumlerde yok)
 local function ayir(s)
 	if not s then return nil end
@@ -190,9 +193,9 @@ local function ayir(s)
 	if yapi and #sarma > 0 then SARMA[tuz] = sarma end
 	return yapi and { ad = yapi .. "|" .. tuz, yapi = yapi, boy = tonumber(boy), tuz = tuz, kontrol = kontrol } or nil
 end
-local eldeki = oku(KLASOR .. "/paket.txt")
+local eldeki = oku(PAKET)
 local bende = ayir(eldeki)
-local yeni = ayir(indir("surum.txt", 12, bende and 2 or 3)) -- elde kopya varken uzun beklenmez
+local yeni = ayir(indir(ON .. "surum.txt", 12, bende and 2 or 3)) -- elde kopya varken uzun beklenmez
 -- eldeki paket daha yeniyse (script guncellemeyi onceden indirdiyse, GitHub'in onbellegi hala eskiyi veriyor olabilir) o kullanilir
 local function sira(v)
 	local d, m, h, n = v.ad:match("(%d+)%.(%d+) (%d+):(%d+)")
@@ -253,7 +256,7 @@ local function sunucudan(k, v)
 	end
 	if t then
 		table.insert(satirlar, 1, table.concat({ v.tuz, iz, g, b }, "|") .. (yon and "|y" or ""))
-		yaz(IZIN_YER, table.concat(satirlar, "\n", 1, math.min(4, #satirlar))) -- paket, saglam kopya, veri
+		yaz(IZIN_YER, table.concat(satirlar, "\n", 1, math.min(8, #satirlar))) -- iki oyunun paketi ve saglam kopyasi, veri
 	end
 	gizli = g:gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end)
 	IZIN[v.tuz], bitis = gizli, tonumber(b)
@@ -416,7 +419,7 @@ local function derle(paket)
 	return f
 end
 -- En son sorunsuz acilan surum ayri durur: yeni surum acilirken cokerse o acilir, kullanici hub'siz kalmaz (26.12 5.2'de kalmisti)
-local SAGLAM = KLASOR .. "/paket_saglam.txt"
+local SAGLAM = KLASOR .. "/" .. ON .. "paket_saglam.txt"
 local G = type(getgenv) == "function" and getgenv() or _G
 -- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
 if type(getgenv) == "function" then
@@ -454,12 +457,12 @@ end
 local guncel = yeni ~= nil and bende ~= nil and yeni.ad == bende.ad
 local calistir = guncel and derle(eldeki) or nil
 local function yenile(sinir, kez)
-	local p = indir("paket.txt", sinir, kez)
+	local p = indir(ON .. "paket.txt", sinir, kez)
 	local f = derle(p)
 	if not f then return nil end
 	local v = ayir(p)
 	if bende and bende.ad ~= v.ad and bende.yapi ~= bozuk and not oku(SAGLAM) then yaz(SAGLAM, eldeki) end -- ustune yazilmadan: yeni surum cokerse donulecek yer kalsin
-	yaz(KLASOR .. "/paket.txt", p)
+	yaz(PAKET, p)
 	return f
 end
 local elde = bende and not guncel -- acilabilecek eski kopya var: uzun beklenmez, o acilir ve yenisini arkada kendisi indirir

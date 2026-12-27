@@ -1,6 +1,8 @@
 # Solstice
 
-Roblox'taki Fisch oyunu için kişisel yardımcı script. Eski adı Fisch Hub. Arayüz Türkçe ve İngilizce (English).
+Roblox için kişisel yardımcı script. Arayüz Türkçe ve İngilizce (English).
+
+Oyunlar: **Fisch** ve **Anime Pixel Legends** (yeni, ilk sürüm). Aynı satır iki oyunda da çalışır, script hangi oyunda olduğunu kendisi anlar.
 
 ## Çalıştırma
 
