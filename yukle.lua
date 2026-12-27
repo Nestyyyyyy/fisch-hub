@@ -272,62 +272,64 @@ local function sor(neden)
 		return o
 	end
 	local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
-	local KOPUK = rgb(240, 247, 242)
+	local KOPUK, SOLUK, KUTU, CIZGI, KOYU = rgb(244, 244, 245), rgb(162, 162, 169), rgb(28, 28, 31), rgb(41, 41, 45), rgb(17, 17, 19) -- menunun ve sitenin renkleri
 	local ekran = koy("ScreenGui", nil, { Name = "FischHubAnahtar", ResetOnSpawn = false, DisplayOrder = 60, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	local kart = koy("Frame", ekran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0), Size = UDim2.fromOffset(410, 212), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = true })
-	koy("UICorner", kart, { CornerRadius = UDim.new(0, 16) })
-	koy("UIGradient", kart, { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(28, 98, 126)), ColorSequenceKeypoint.new(0.27, rgb(58, 128, 148)), ColorSequenceKeypoint.new(0.275, rgb(32, 101, 118)), ColorSequenceKeypoint.new(1, rgb(6, 32, 42)) }) })
-	koy("Frame", kart, { Position = UDim2.new(0, 0, 0.272, -1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = KOPUK, BackgroundTransparency = 0.4, BorderSizePixel = 0 })
+	local kart = koy("Frame", ekran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0), Size = UDim2.fromOffset(410, 212), BackgroundColor3 = KOYU, BorderSizePixel = 0, Active = true })
+	koy("UICorner", kart, { CornerRadius = UDim.new(0, 18) })
+	koy("UIStroke", kart, { Color = CIZGI, Thickness = 1 })
+	koy("Frame", kart, { Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = CIZGI, BorderSizePixel = 0 })
 	local function yazi(x, y, w, h, s, boy, renk, kalin)
 		return koy("TextLabel", kart, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Text = s, TextSize = boy, TextColor3 = renk, Font = kalin and Enum.Font.GothamBold or Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
 	end
 	local DEGISEN, simdiki = {}, nil -- dil dugmesine basinca yeniden yazilanlar
 	local function dilde(o, s) DEGISEN[#DEGISEN + 1] = { o, s }; o.Text = T(s); return o end
-	local ad = yazi(24, 15, 240, 28, "Solstice", 22, KOPUK, true)
-	pcall(function() ad.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic) end)
-	-- samandira
-	local top = koy("Frame", kart, { Position = UDim2.new(0, 334, 0.272, -12), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(248, 250, 247), BorderSizePixel = 0 })
-	koy("UICorner", top, { CornerRadius = UDim.new(0, 11) })
-	local ust = koy("Frame", top, { Size = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true })
-	koy("UICorner", koy("Frame", ust, { Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(244, 88, 58), BorderSizePixel = 0 }), { CornerRadius = UDim.new(0, 11) })
+	local ad = yazi(24, 15, 240, 28, "Solstice", 19, KOPUK, true)
+	-- logo: resim daha inmediyse (ilk acilis) yazi tek basina durur
+	pcall(function()
+		local yol = KLASOR .. "/isaret.png"
+		if not isfile(yol) then return end
+		koy("ImageLabel", kart, { Name = "Isaret", Position = UDim2.fromOffset(24, 16), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, Image = (getcustomasset or getsynasset)(yol) })
+		ad.Position = UDim2.fromOffset(58, 15)
+	end)
 	dilde(yazi(24, 70, 360, 20, "", 15, KOPUK, true), SUNUCU ~= "" and "Keyini gir" or "Anahtarını gir")
-	dilde(yazi(24, 90, 360, 16, "", 12, rgb(176, 201, 200)), SUNUCU ~= "" and "Süresi dolana kadar bir daha sorulmaz." or "Bu bilgisayarda bir kez sorulur, sonra hatırlanır.")
-	local kutu = koy("Frame", kart, { Position = UDim2.fromOffset(24, 116), Size = UDim2.fromOffset(268, 36), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.35, BorderSizePixel = 0 })
-	koy("UICorner", kutu, { CornerRadius = UDim.new(0, 8) })
-	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = SUNUCU ~= "" and "FH-XXXXX-XXXXX-XXXXX" or "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 145, 148), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
-	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = T("Aç"), TextSize = 14, TextColor3 = rgb(6, 32, 42), Font = Enum.Font.GothamBold })
-	koy("UICorner", ac, { CornerRadius = UDim.new(0, 18) })
+	dilde(yazi(24, 90, 360, 16, "", 12, SOLUK), SUNUCU ~= "" and "Süresi dolana kadar bir daha sorulmaz." or "Bu bilgisayarda bir kez sorulur, sonra hatırlanır.")
+	local kutu = koy("Frame", kart, { Position = UDim2.fromOffset(24, 116), Size = UDim2.fromOffset(268, 36), BackgroundColor3 = KUTU, BorderSizePixel = 0 })
+	koy("UICorner", kutu, { CornerRadius = UDim.new(0, 12) })
+	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = SUNUCU ~= "" and "FH-XXXXX-XXXXX-XXXXX" or "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 110, 118), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
+	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = T("Aç"), TextSize = 14, TextColor3 = KOYU, Font = Enum.Font.GothamBold })
+	koy("UICorner", ac, { CornerRadius = UDim.new(0, 12) })
+	koy("UIGradient", ac, { Rotation = 90, Color = ColorSequence.new(rgb(255, 255, 255), rgb(222, 222, 226)) })
 	dilde(ac, "Aç")
 	local kapat = koy("TextButton", kart, { Position = UDim2.new(1, -40, 0, 12), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "×", TextSize = 20, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
-	local not_ = yazi(24, 162, SUNUCU ~= "" and 268 or 362, 34, "", 12, rgb(255, 160, 144))
+	local not_ = yazi(24, 162, SUNUCU ~= "" and 268 or 362, 34, "", 12, rgb(242, 143, 134))
 	local function de(s, ek) simdiki = { s, ek or "" }; not_.Text = T(s) .. simdiki[2] end
 	de(neden or "")
 	if SUNUCU ~= "" then
-		if not neden then de("Keyin yoksa Key al'a bas, ücretsiz."); not_.TextColor3 = rgb(176, 201, 200) end
-		local al = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 162), Size = UDim2.fromOffset(84, 32), BackgroundColor3 = rgb(20, 78, 96), BorderSizePixel = 0, Text = T("Key al"), TextSize = 13, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
-		koy("UICorner", al, { CornerRadius = UDim.new(0, 16) })
+		if not neden then de("Keyin yoksa Key al'a bas, ücretsiz."); not_.TextColor3 = SOLUK end
+		local al = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 162), Size = UDim2.fromOffset(84, 32), BackgroundColor3 = rgb(38, 38, 42), BorderSizePixel = 0, Text = T("Key al"), TextSize = 13, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
+		koy("UICorner", al, { CornerRadius = UDim.new(0, 11) })
 		dilde(al, "Key al")
 		al.MouseButton1Click:Connect(function()
 			local ok = pcall(function() (setclipboard or toclipboard)(SUNUCU .. "/al") end)
-			not_.TextColor3 = rgb(176, 201, 200)
+			not_.TextColor3 = SOLUK
 			if ok then de("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.") else de("Tarayıcında şu adresi aç: ", SUNUCU:gsub("^https://", "") .. "/al") end
 		end)
 	end
 	-- dil: sag ustte, secili olan dolu durur. Secim script icinde de gecer
-	local dil = koy("Frame", kart, { Name = "Dil", Position = UDim2.fromOffset(302, 14), Size = UDim2.fromOffset(62, 24), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.45, BorderSizePixel = 0 })
-	koy("UICorner", dil, { CornerRadius = UDim.new(0, 12) })
+	local dil = koy("Frame", kart, { Name = "Dil", Position = UDim2.fromOffset(302, 14), Size = UDim2.fromOffset(62, 24), BackgroundColor3 = KUTU, BorderSizePixel = 0 })
+	koy("UICorner", dil, { CornerRadius = UDim.new(0, 8) })
 	local DL = {}
 	local function dilYaz()
 		for _, e in ipairs(DL) do
 			local sec = INGILIZCE == e[2]
-			e[1].BackgroundTransparency, e[1].TextColor3 = sec and 0 or 1, sec and rgb(6, 32, 42) or KOPUK
+			e[1].BackgroundTransparency, e[1].TextColor3 = sec and 0.84 or 1, sec and KOPUK or SOLUK
 		end
 		for _, e in ipairs(DEGISEN) do e[1].Text = T(e[2]) end
 		if simdiki then not_.Text = T(simdiki[1]) .. simdiki[2] end
 	end
 	for i, d in ipairs({ { "EN", true }, { "TR", false } }) do
 		local b = koy("TextButton", dil, { Position = UDim2.fromOffset(i * 30 - 28, 2), Size = UDim2.fromOffset(28, 20), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = d[1], TextSize = 11, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
-		koy("UICorner", b, { CornerRadius = UDim.new(0, 10) })
+		koy("UICorner", b, { CornerRadius = UDim.new(0, 6) })
 		DL[i] = { b, d[2] }
 		b.MouseButton1Click:Connect(function()
 			INGILIZCE = d[2]
@@ -342,10 +344,10 @@ local function sor(neden)
 		mesgul = true
 		local k = sade(giris.Text)
 		ret = nil
-		if SUNUCU ~= "" and k ~= "" then not_.TextColor3 = rgb(176, 201, 200); de("Bakılıyor...") end
+		if SUNUCU ~= "" and k ~= "" then not_.TextColor3 = SOLUK; de("Bakılıyor...") end
 		if dogru(k, surum) then sonuc = k
 		else
-			not_.TextColor3 = rgb(255, 160, 144)
+			not_.TextColor3 = rgb(242, 143, 134)
 			de(k == "" and (SUNUCU ~= "" and "Önce keyini yaz." or "Önce anahtarını yaz.") or ret or SUNUCU ~= "" and "Bu key geçmiyor. Harfleri ve tireleri kontrol et." or "Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et.")
 			task.wait(0.6)
 		end

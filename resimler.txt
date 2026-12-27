@@ -75,3 +75,6 @@ samandira.png
 samandira_noel.png
 yagmur.png
 yildiz.png
+isaret.png
+tel1.png
+tel2.png
