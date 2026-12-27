@@ -1,8 +1,8 @@
--- FISCH HUB yukleyici. Executor'a yalniz su satiri yapistir:
+-- SOLSTICE (eski adi Fisch Hub) yukleyici. Executor'a yalniz su satiri yapistir:
 -- loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
 -- Asil script anahtarla sifreli (paket.txt). Dogru anahtar bir kez girilir, bu bilgisayarda hatirlanir.
 local YER, KLASOR = "https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/", "fisch_hub"
-local SUNUCU = "" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken yalniz eski anahtar gecer
+local SUNUCU = "https://fischhub-key.solstice-hub.workers.dev" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken yalniz eski anahtar gecer
 local dosya = readfile and writefile and isfile
 if type(getgenv) == "function" then getgenv().FISCH_YUKLE = 'loadstring(game:HttpGet("' .. YER .. 'yukle.lua"))()' end
 
