@@ -2,6 +2,7 @@
 -- loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
 -- Asil script anahtarla sifreli (paket.txt). Dogru anahtar bir kez girilir, bu bilgisayarda hatirlanir.
 local YER, KLASOR = "https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/", "fisch_hub"
+local SUNUCU = "" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken yalniz eski anahtar gecer
 local dosya = readfile and writefile and isfile
 if type(getgenv) == "function" then getgenv().FISCH_YUKLE = 'loadstring(game:HttpGet("' .. YER .. 'yukle.lua"))()' end
 
@@ -101,6 +102,53 @@ local function b64(s)
 	return table.concat(out)
 end
 
+-- DIL: script icindeki secim (dil.json); yoksa scripti daha once kullanan Turkce, yeni gelen Roblox'unun dilini gorur (kod/dil.lua ile ayni kural)
+local EN = {
+	["Solstice açılmadı"] = "Solstice did not open",
+	["Bu executor'da loadstring yok"] = "This executor has no loadstring",
+	["Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene."] = "Could not read the version. Check your internet, then try again.",
+	["Yeni sürüm indirilemedi. İnternetini kontrol et, sonra tekrar dene."] = "Could not download the new version. Check your internet, then try again.",
+	["Keyinin süresi doldu. Yeni key al."] = "Your key has expired. Get a new one.",
+	["Key sunucusu cevap vermiyor. Birkaç dakika sonra tekrar dene."] = "The key server is not answering. Try again in a few minutes.",
+	["Keyini gir"] = "Enter your key",
+	["Anahtarını gir"] = "Enter your key",
+	["Süresi dolana kadar bir daha sorulmaz."] = "You won't be asked again until it expires.",
+	["Bu bilgisayarda bir kez sorulur, sonra hatırlanır."] = "Asked once on this computer, then remembered.",
+	["Aç"] = "Open",
+	["Key al"] = "Get key",
+	["Keyin yoksa Key al'a bas, ücretsiz."] = "No key yet? Press Get key, it's free.",
+	["Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır."] = "Link copied. Paste it in your browser, get your key, paste it here.",
+	["Tarayıcında şu adresi aç: "] = "Open this address in your browser: ",
+	["Bakılıyor..."] = "Checking...",
+	["Önce keyini yaz."] = "Type your key first.",
+	["Önce anahtarını yaz."] = "Type your key first.",
+	["Bu key geçmiyor. Harfleri ve tireleri kontrol et."] = "This key doesn't work. Check the letters and dashes.",
+	["Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et."] = "This key doesn't work. Check the letters and dashes.",
+	["Keyin "] = "Your key works for ",
+	[" gün"] = " more days",
+	[" saat"] = " more hours",
+	[" dakika"] = " more minutes",
+	["Oyun bilgisi indiriliyor, birkaç saniye sürer"] = "Downloading game data, takes a few seconds",
+	["Yeni sürüm indiriliyor"] = "Downloading the new version",
+	["İlk kurulum, dosyalar indiriliyor"] = "First setup, downloading files",
+	["Derlenmedi: "] = "Did not compile: ",
+	["Script indirilemedi. Birkaç dakika sonra tekrar dene."] = "Could not download the script. Try again in a few minutes.",
+	["Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir"] = "The new version could not open, so the previous one did. It updates itself when the fix arrives",
+	[" daha geçerli"] = "",
+}
+local INGILIZCE = false
+do
+	local ok, d = pcall(function() return isfile("fisch_hub/dil.json") and readfile("fisch_hub/dil.json") or "" end)
+	d = ok and tostring(d) or ""
+	if d:find('"en"', 1, true) then INGILIZCE = true
+	elseif not d:find('"tr"', 1, true) then
+		local ok1, eski = pcall(function() return isfile("FISCH_HUB_AYAR.json") end)
+		local ok2, yerel = pcall(function() return game:GetService("LocalizationService").RobloxLocaleId end)
+		INGILIZCE = ok1 and not eski and ok2 and type(yerel) == "string" and yerel:lower():sub(1, 2) ~= "tr"
+	end
+end
+local function T(s) return INGILIZCE and EN[s] or s end
+
 local function bildir(baslik, s)
 	pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = baslik, Text = tostring(s):sub(1, 180), Duration = 12 }) end)
 end
@@ -113,14 +161,14 @@ local function yaz(ad, s) return dosya and pcall(writefile, ad, s) or false end
 local function hata(s)
 	warn("[FISCH HUB] " .. tostring(s))
 	yaz("FISCH_HATA.txt", tostring(s))
-	bildir("Fisch Hub açılmadı", s)
+	bildir(T("Solstice açılmadı"), s)
 end
 local function indir(ad, sinir, kez) -- sinir: bir denemenin en uzun suresi (sn). Internet hic cevap vermezse acilis sonsuza kadar beklemesin
 	local iyi -- onceki denemenin gec gelen cevabi da gecerli
 	for i = 1, kez or 3 do
 		local bitti
 		task.spawn(function()
-			local ok, r = pcall(function() return game:HttpGet(YER .. ad .. "?v=" .. os.time() .. i) end)
+			local ok, r = pcall(function() return game:HttpGet((ad:find("^https://") and ad .. "&v=" or YER .. ad .. "?v=") .. os.time() .. i) end)
 			if ok and type(r) == "string" and #r > 0 and r:sub(1, 4) ~= "404:" then iyi = iyi or r end
 			bitti = true
 		end)
@@ -133,14 +181,16 @@ local function indir(ad, sinir, kez) -- sinir: bir denemenin en uzun suresi (sn)
 end
 local function sade(s) return (tostring(s):upper():gsub("[^%w%-]", "")) end
 
-if not loadstring then return hata("Bu executor'da loadstring yok") end
+if not loadstring then return hata(T("Bu executor'da loadstring yok")) end
 if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then makefolder(KLASOR) end end) end
 
 -- Ilk satir: yapi|boy|tuz|kontrol. Hem surum.txt'de hem paketin basinda var. GitHub dosyalari 5 dakika onbellekte
 -- tutuyor, ikisi farkli surumden gelebilir. Paket hep kendi basligiyla cozulur.
+local SARMA = {} -- tuz -> cozme anahtarinin key sunucusuna kilitli hali (basligin 5. alani, eski surumlerde yok)
 local function ayir(s)
 	if not s then return nil end
-	local yapi, boy, tuz, kontrol = s:match("^([^|\n]+)|(%d+)|(%x+)|(%x+)")
+	local yapi, boy, tuz, kontrol, sarma = s:match("^([^|\n]+)|(%d+)|(%x+)|(%x+)|?(%x*)")
+	if yapi and #sarma > 0 then SARMA[tuz] = sarma end
 	return yapi and { ad = yapi .. "|" .. tuz, yapi = yapi, boy = tonumber(boy), tuz = tuz, kontrol = kontrol } or nil
 end
 local eldeki = oku(KLASOR .. "/paket.txt")
@@ -157,18 +207,66 @@ if bende and yeni then
 	if fark > 0 and fark < 1440 then yeni = bende end
 end
 local surum = yeni or bende
-if not surum then return hata("Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene.") end
+if not surum then return hata(T("Sürüm bilgisi alınamadı. İnternetini kontrol et, sonra tekrar dene.")) end
 
 ---------------- anahtar
 local gizli -- o surumun cozme anahtari
+local ret, bitis -- ret: sunucu bu keyi neden kabul etmedi. bitis: keyin son ani (0: suresiz)
+local IZIN, IZIN_YER = {}, KLASOR .. "/izin.txt" -- tuz -> {anahtar, bitis}. Diskteki kopya yalniz sunucu CEVAP VERMEZSE kullanilir
+local function cihaz() -- kimlik disari cikmaz, yalniz ozeti gider
+	local id
+	for _, f in ipairs({ function() return gethwid() end, function() return game:GetService("RbxAnalyticsService"):GetClientId() end }) do
+		local ok, r = pcall(f)
+		if ok and type(r) == "string" and #r > 7 then id = r; break end
+	end
+	if not id then
+		id = oku(KLASOR .. "/cihaz.txt")
+		if not id or #id < 8 then
+			id = os.time() .. "-" .. math.random(1, 2 ^ 31 - 1) .. "-" .. math.random(1, 2 ^ 31 - 1)
+			yaz(KLASOR .. "/cihaz.txt", id)
+		end
+	end
+	return onalti(sha256("fisch-hub-cihaz" .. id)):sub(1, 32)
+end
+local function sunucudan(k, v)
+	local var = IZIN[v.tuz]
+	if var then gizli = var; return true end
+	local sarma = SARMA[v.tuz]
+	if not sarma then ret = T("Yeni sürüm indirilemedi. İnternetini kontrol et, sonra tekrar dene."); return false end
+	local iz = onalti(sha256("iz" .. k)):sub(1, 16)
+	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
+	local g, b, t = r:match("^OK|(%x+)|(%d+)|(%d+)")
+	local satirlar = {}
+	for tz, i, gg, bb in (oku(IZIN_YER) or ""):gmatch("(%x+)|(%x+)|(%x+)|(%d+)") do
+		if i == iz then
+			if not g and tz == v.tuz and not r:find("^HAYIR|") then
+				if tonumber(bb) > 0 and tonumber(bb) < os.time() then ret = T("Keyinin süresi doldu. Yeni key al."); return false end
+				g, b = gg, bb
+			elseif tz ~= v.tuz then satirlar[#satirlar + 1] = table.concat({ tz, i, gg, bb }, "|") end
+		end
+	end
+	if not g or #g ~= 64 then
+		ret = r:match("^HAYIR|%w+|(.+)$")
+		if ret then yaz(IZIN_YER, "") else ret = T("Key sunucusu cevap vermiyor. Birkaç dakika sonra tekrar dene.") end
+		return false
+	end
+	if t then
+		table.insert(satirlar, 1, table.concat({ v.tuz, iz, g, b }, "|"))
+		yaz(IZIN_YER, table.concat(satirlar, "\n", 1, math.min(4, #satirlar))) -- paket, saglam kopya, veri
+	end
+	gizli = g:gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end)
+	IZIN[v.tuz], bitis = gizli, tonumber(b)
+	return true
+end
 local function dogru(k, v)
 	if not k or #k < 8 then return false end
+	if SUNUCU ~= "" and k:sub(1, 3) == "FH-" then return sunucudan(k, v) end
 	local g, damga = turet(k, v.tuz)
 	if damga ~= v.kontrol then return false end
 	gizli = g
 	return true
 end
-local function sor()
+local function sor(neden)
 	local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 	local eski = pg:FindFirstChild("FischHubAnahtar")
 	if eski then eski:Destroy() end
@@ -188,30 +286,43 @@ local function sor()
 	local function yazi(x, y, w, h, s, boy, renk, kalin)
 		return koy("TextLabel", kart, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Text = s, TextSize = boy, TextColor3 = renk, Font = kalin and Enum.Font.GothamBold or Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
 	end
-	local ad = yazi(24, 15, 240, 28, "Fisch Hub", 22, KOPUK, true)
+	local ad = yazi(24, 15, 240, 28, "Solstice", 22, KOPUK, true)
 	pcall(function() ad.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic) end)
 	-- samandira
 	local top = koy("Frame", kart, { Position = UDim2.new(0, 334, 0.272, -12), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(248, 250, 247), BorderSizePixel = 0 })
 	koy("UICorner", top, { CornerRadius = UDim.new(0, 11) })
 	local ust = koy("Frame", top, { Size = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true })
 	koy("UICorner", koy("Frame", ust, { Size = UDim2.fromOffset(22, 22), BackgroundColor3 = rgb(244, 88, 58), BorderSizePixel = 0 }), { CornerRadius = UDim.new(0, 11) })
-	yazi(24, 70, 360, 20, "Anahtarını gir", 15, KOPUK, true)
-	yazi(24, 90, 360, 16, "Bu bilgisayarda bir kez sorulur, sonra hatırlanır.", 12, rgb(176, 201, 200))
+	yazi(24, 70, 360, 20, SUNUCU ~= "" and T("Keyini gir") or T("Anahtarını gir"), 15, KOPUK, true)
+	yazi(24, 90, 360, 16, SUNUCU ~= "" and T("Süresi dolana kadar bir daha sorulmaz.") or T("Bu bilgisayarda bir kez sorulur, sonra hatırlanır."), 12, rgb(176, 201, 200))
 	local kutu = koy("Frame", kart, { Position = UDim2.fromOffset(24, 116), Size = UDim2.fromOffset(268, 36), BackgroundColor3 = rgb(6, 32, 42), BackgroundTransparency = 0.35, BorderSizePixel = 0 })
 	koy("UICorner", kutu, { CornerRadius = UDim.new(0, 8) })
-	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 145, 148), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
-	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = "Aç", TextSize = 14, TextColor3 = rgb(6, 32, 42), Font = Enum.Font.GothamBold })
+	local giris = koy("TextBox", kutu, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = SUNUCU ~= "" and "FH-XXXXX-XXXXX-XXXXX" or "FISCH-XXXX-XXXX-XXXX-XXXX", PlaceholderColor3 = rgb(110, 145, 148), TextColor3 = KOPUK, TextSize = 13, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left })
+	local ac = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 116), Size = UDim2.fromOffset(84, 36), BackgroundColor3 = KOPUK, BorderSizePixel = 0, Text = T("Aç"), TextSize = 14, TextColor3 = rgb(6, 32, 42), Font = Enum.Font.GothamBold })
 	koy("UICorner", ac, { CornerRadius = UDim.new(0, 18) })
 	local kapat = koy("TextButton", kart, { Position = UDim2.new(1, -40, 0, 12), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "×", TextSize = 20, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
-	local not_ = yazi(24, 162, 362, 34, "", 12, rgb(255, 160, 144))
+	local not_ = yazi(24, 162, SUNUCU ~= "" and 268 or 362, 34, neden or "", 12, rgb(255, 160, 144))
+	if SUNUCU ~= "" then
+		if not neden then not_.Text, not_.TextColor3 = T("Keyin yoksa Key al'a bas, ücretsiz."), rgb(176, 201, 200) end
+		local al = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 162), Size = UDim2.fromOffset(84, 32), BackgroundColor3 = rgb(20, 78, 96), BorderSizePixel = 0, Text = T("Key al"), TextSize = 13, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
+		koy("UICorner", al, { CornerRadius = UDim.new(0, 16) })
+		al.MouseButton1Click:Connect(function()
+			local ok = pcall(function() (setclipboard or toclipboard)(SUNUCU .. "/al") end)
+			not_.TextColor3 = rgb(176, 201, 200)
+			not_.Text = ok and T("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.") or T("Tarayıcında şu adresi aç: ") .. SUNUCU:gsub("^https://", "") .. "/al"
+		end)
+	end
 	local sonuc, mesgul
 	local function dene()
 		if mesgul or sonuc ~= nil then return end
 		mesgul = true
 		local k = sade(giris.Text)
+		ret = nil
+		if SUNUCU ~= "" and k ~= "" then not_.TextColor3 = rgb(176, 201, 200); not_.Text = T("Bakılıyor...") end
 		if dogru(k, surum) then sonuc = k
 		else
-			not_.Text = k == "" and "Önce anahtarını yaz." or "Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et."
+			not_.TextColor3 = rgb(255, 160, 144)
+			not_.Text = k == "" and (SUNUCU ~= "" and T("Önce keyini yaz.") or T("Önce anahtarını yaz.")) or ret or SUNUCU ~= "" and T("Bu key geçmiyor. Harfleri ve tireleri kontrol et.") or T("Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et.")
 			task.wait(0.6)
 		end
 		mesgul = false
@@ -226,9 +337,13 @@ local function sor()
 end
 local anahtar = sade(oku(KLASOR .. "/anahtar.txt") or "")
 if not dogru(anahtar, surum) then
-	anahtar = sor()
+	anahtar = sor(ret)
 	if not anahtar then return end
 	yaz(KLASOR .. "/anahtar.txt", anahtar)
+end
+if bitis and bitis > 0 then
+	local sn = math.max(60, bitis - os.time())
+	bildir("Solstice", T("Keyin ") .. (sn >= 172800 and sn // 86400 .. T(" gün") or sn >= 3600 and sn // 3600 .. T(" saat") or sn // 60 .. T(" dakika")) .. T(" daha geçerli"))
 end
 
 ---------------- asil script
@@ -260,7 +375,7 @@ if type(getgenv) == "function" then
 		local v, b = ayir(indir("veri_surum.txt")), ayir(eski)
 		local p = b and (not v or v.ad == b.ad) and eski or nil
 		if not p then
-			bildir("Fisch Hub", "Oyun bilgisi indiriliyor, birkaç saniye sürer")
+			bildir("Solstice", T("Oyun bilgisi indiriliyor, birkaç saniye sürer"))
 			p = indir("veri.txt", 120)
 		end
 		local s = p and ac(p)
@@ -284,13 +399,13 @@ local function yenile(sinir, kez)
 end
 local elde = bende and not guncel -- acilabilecek eski kopya var: uzun beklenmez, o acilir ve yenisini arkada kendisi indirir
 if not calistir and yeni then
-	bildir("Fisch Hub", bende and "Yeni sürüm indiriliyor" or "İlk kurulum, dosyalar indiriliyor")
+	bildir("Solstice", bende and T("Yeni sürüm indiriliyor") or T("İlk kurulum, dosyalar indiriliyor"))
 	calistir = yenile(elde and 75 or 300, elde and 1 or 3)
 end
 if not calistir and not guncel then calistir = derle(eldeki) end -- internet yok: eldeki kopya
 if not calistir then calistir = derle(oku(SAGLAM)) end
 if not calistir and yeni and elde then calistir = yenile(300, 2) end -- eldeki kopya da acilmadi
-if not calistir then return hata(neden and "Derlenmedi: " .. neden or "Script indirilemedi. Birkaç dakika sonra tekrar dene.") end
+if not calistir then return hata(neden and T("Derlenmedi: ") .. neden or T("Script indirilemedi. Birkaç dakika sonra tekrar dene.")) end
 
 -- arayuz resimleri: yalniz eksik olanlar iner. Inmezse script yine calisir, cizim kullanir.
 if dosya and makefolder then
@@ -321,7 +436,7 @@ end
 
 local function baslat(f) return xpcall(f, function(e) return tostring(e) .. "\n" .. debug.traceback() end) end
 local simdiki, saglam = ayir(son), ayir(oku(SAGLAM))
-local ESKIYLE = "Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir"
+local ESKIYLE = T("Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir")
 -- FISCH_BOZUK: acilan eski surum bu yapiyi "yeni surum" diye yeniden acmaya kalkmasin (core_update.lua)
 G.FISCH_BOZUK = bozuk and simdiki and bozuk ~= simdiki.yapi and bozuk or nil
 local tamam, sorun = baslat(calistir)
@@ -329,7 +444,7 @@ if tamam then
 	if G.FISCH_BOZUK then yaz("FISCH_HATA.txt", "derlenmedi " .. G.FISCH_BOZUK .. ": " .. tostring(neden))
 	elseif oku("FISCH_HATA.txt") then yaz("FISCH_HATA.txt", "") end -- dunku hata bugunku sanilmasin
 	if simdiki and G.FISCH_ACIK == simdiki.yapi and not (saglam and saglam.ad == simdiki.ad) then yaz(SAGLAM, son) end -- FISCH_ACIK: menu sonuna kadar kuruldu
-	if G.FISCH_BOZUK then bildir("Fisch Hub", ESKIYLE) end
+	if G.FISCH_BOZUK then bildir("Solstice", ESKIYLE) end
 	return
 end
 hata(sorun)
@@ -339,5 +454,5 @@ local f = derle(oku(SAGLAM))
 if not f then return end
 G.FISCH_BOZUK = simdiki.yapi
 tamam, sorun = baslat(f)
-if tamam then bildir("Fisch Hub", ESKIYLE)
+if tamam then bildir("Solstice", ESKIYLE)
 else yaz("FISCH_HATA.txt", oku("FISCH_HATA.txt") .. "\n\nonceki surum da acilmadi: " .. tostring(sorun)) end

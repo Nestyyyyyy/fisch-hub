@@ -1,6 +1,6 @@
-# Fisch Hub
+# Solstice
 
-Roblox'taki Fisch oyunu için kişisel yardımcı script. Arayüz Türkçe.
+Roblox'taki Fisch oyunu için kişisel yardımcı script. Eski adı Fisch Hub. Arayüz Türkçe ve İngilizce (English).
 
 ## Çalıştırma
 
