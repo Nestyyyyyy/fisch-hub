@@ -1,8 +1,8 @@
 -- SOLSTICE (eski adi Fisch Hub) yukleyici. Executor'a yalniz su satiri yapistir:
 -- loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
--- Asil script anahtarla sifreli (paket.txt). Dogru anahtar bir kez girilir, bu bilgisayarda hatirlanir.
+-- Asil script sifreli (paket.txt). Key siteden alinir, suresi dolana kadar bu bilgisayarda hatirlanir.
 local YER, KLASOR = "https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/", "fisch_hub"
-local SUNUCU = "https://fischhub-key.solstice-hub.workers.dev" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken yalniz eski anahtar gecer
+local SUNUCU = "https://fischhub-key.solstice-hub.workers.dev" -- key sunucusunun adresi (sunucu/worker.js), sonunda / yok. Bosken paket FISCH_ANAHTAR ile acilir (yalniz deneme)
 local dosya = readfile and writefile and isfile
 if type(getgenv) == "function" then getgenv().FISCH_YUKLE = 'loadstring(game:HttpGet("' .. YER .. 'yukle.lua"))()' end
 
@@ -121,6 +121,7 @@ local EN = {
 	["Tarayıcında şu adresi aç: "] = "Open this address in your browser: ",
 	["Bakılıyor..."] = "Checking...",
 	["Önce keyini yaz."] = "Type your key first.",
+	["Eski anahtarlar kapandı. Key al'a basıp yeni key al."] = "Old keys are closed. Press Get key to get a new one.",
 	["Önce anahtarını yaz."] = "Type your key first.",
 	["Bu key geçmiyor. Harfleri ve tireleri kontrol et."] = "This key doesn't work. Check the letters and dashes.",
 	["Bu anahtar geçmiyor. Harfleri ve tireleri kontrol et."] = "This key doesn't work. Check the letters and dashes.",
@@ -255,7 +256,11 @@ local function sunucudan(k, v)
 end
 local function dogru(k, v)
 	if not k or #k < 8 then return false end
-	if SUNUCU ~= "" and k:sub(1, 3) == "FH-" then return sunucudan(k, v) end
+	if SUNUCU ~= "" then -- ortak anahtar yok: her paketin sifresi rastgele, yalniz key sunucusu acar
+		if k:sub(1, 3) == "FH-" then return sunucudan(k, v) end
+		if #k > 14 then ret = "Eski anahtarlar kapandı. Key al'a basıp yeni key al." end
+		return false
+	end
 	local g, damga = turet(k, v.tuz)
 	if damga ~= v.kontrol then return false end
 	gizli = g

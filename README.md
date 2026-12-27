@@ -10,7 +10,7 @@ Executor'a şu satırı yapıştır:
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Nestyyyyyy/fisch-hub/main/yukle.lua"))()
 ```
 
-İlk açılışta anahtar sorar. Doğru anahtar girilince o bilgisayarda hatırlar, bir daha sormaz. Script anahtarla şifrelidir, anahtarı olmayan açamaz.
+İlk açılışta key sorar. Key al düğmesi siteyi verir, key ücretsizdir. Süresi dolana kadar o bilgisayarda bir daha sorulmaz.
 
 Dosyalar executor'ın `workspace\fisch_hub` klasörüne iner. Sonraki açılışlarda yalnız yeni sürüm çıktıysa indirme olur.
 
