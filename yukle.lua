@@ -118,8 +118,9 @@ local EN = {
 	["Key al"] = "Get key",
 	["Keyin yoksa Key al'a bas, ücretsiz."] = "No key yet? Press Get key, it's free.",
 	["Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır."] = "Link copied. Paste it in your browser, get your key, paste it here.",
-	["Tarayıcında şu adresi aç: "] = "Open this address in your browser: ",
+	["Kutudaki adresi kopyala, tarayıcında aç."] = "Copy the address in the box and open it in your browser.",
 	["Bakılıyor..."] = "Checking...",
+	["Bağlantın hazırlanıyor..."] = "Getting your link...",
 	["Önce keyini yaz."] = "Type your key first.",
 	["Eski anahtarlar kapandı. Key al'a basıp yeni key al."] = "Old keys are closed. Press Get key to get a new one.",
 	["Önce anahtarını yaz."] = "Type your key first.",
@@ -314,10 +315,20 @@ local function sor(neden)
 		local al = koy("TextButton", kart, { Position = UDim2.fromOffset(302, 162), Size = UDim2.fromOffset(84, 32), BackgroundColor3 = rgb(38, 38, 42), BorderSizePixel = 0, Text = T("Key al"), TextSize = 13, TextColor3 = KOPUK, Font = Enum.Font.GothamBold })
 		koy("UICorner", al, { CornerRadius = UDim.new(0, 11) })
 		dilde(al, "Key al")
-		al.MouseButton1Click:Connect(function()
-			local ok = pcall(function() (setclipboard or toclipboard)(SUNUCU .. "/al") end)
+		local istiyor
+		al.MouseButton1Click:Connect(function() -- baglanti bu bilgisayara ozel: key de ona bagli cikar, gunluk sinir ona gore
+			if istiyor then return end
+			istiyor = true
 			not_.TextColor3 = SOLUK
-			if ok then de("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.") else de("Tarayıcında şu adresi aç: ", SUNUCU:gsub("^https://", "") .. "/al") end
+			de("Bağlantın hazırlanıyor...")
+			local r = indir(SUNUCU .. "/bag?c=" .. cihaz() .. (INGILIZCE and "&d=en" or ""), 10, 2) or ""
+			local jeton, sebep = r:match("^BAG|(%w+)"), r:match("^HAYIR|%w+|(.+)$")
+			local yer = SUNUCU .. "/al" .. (jeton and "/" .. jeton or "") -- cevap yoksa sayfa ne yapilacagini soyler
+			local ok = not sebep and pcall(function() (setclipboard or toclipboard)(yer) end)
+			if sebep then not_.TextColor3 = rgb(242, 143, 134); de(sebep)
+			elseif ok then de("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.")
+			else giris.Text = yer; de("Kutudaki adresi kopyala, tarayıcında aç.") end
+			istiyor = false
 		end)
 	end
 	-- dil: sag ustte, secili olan dolu durur. Secim script icinde de gecer
