@@ -208,6 +208,7 @@ if not surum then return hata(T("Sürüm bilgisi alınamadı. İnternetini kontr
 
 ---------------- anahtar
 local gizli -- o surumun cozme anahtari
+local cevap, uzar, fark = nil, false, 0 -- cevap: sunucunun son sozu ("ok", "hayir", nil: cevap yok). uzar: key sayfadan alinmis, suresi uzatilabilir. fark: sunucunun saati - bu bilgisayarin saati
 local ret, bitis -- ret: sunucu bu keyi neden kabul etmedi. bitis: keyin son ani (0: suresiz)
 local IZIN, IZIN_YER = {}, KLASOR .. "/izin.txt" -- tuz -> {anahtar, bitis}. Diskteki kopya yalniz sunucu CEVAP VERMEZSE kullanilir
 local function cihaz() -- kimlik disari cikmaz, yalniz ozeti gider
@@ -233,6 +234,8 @@ local function sunucudan(k, v)
 	local iz = onalti(sha256("iz" .. k)):sub(1, 16)
 	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
 	local g, b, t = r:match("^OK|(%x+)|(%d+)|(%d+)")
+	cevap = g and "ok" or r:find("^HAYIR|") and "hayir" or nil
+	if t then uzar, fark = r:find("|al$") ~= nil, tonumber(t) - os.time() end
 	local satirlar = {}
 	for tz, i, gg, bb in (oku(IZIN_YER) or ""):gmatch("(%x+)|(%x+)|(%x+)|(%d+)") do
 		if i == iz then
@@ -266,6 +269,12 @@ local function dogru(k, v)
 	if damga ~= v.kontrol then return false end
 	gizli = g
 	return true
+end
+local function baglanti() -- bu bilgisayara ozel sayfa: key de ona bagli cikar, gunluk sinir ona gore. Cevap yoksa duz sayfa (ne yapilacagini soyler). Donus: adres ya da nil, sebep
+	local r = indir(SUNUCU .. "/bag?c=" .. cihaz() .. (INGILIZCE and "&d=en" or ""), 10, 2) or ""
+	local jeton, sebep = r:match("^BAG|(%w+)"), r:match("^HAYIR|%w+|(.+)$")
+	if sebep then return nil, sebep end
+	return SUNUCU .. "/al" .. (jeton and "/" .. jeton or "")
 end
 local function sor(neden)
 	local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
@@ -316,14 +325,12 @@ local function sor(neden)
 		koy("UICorner", al, { CornerRadius = UDim.new(0, 11) })
 		dilde(al, "Key al")
 		local istiyor
-		al.MouseButton1Click:Connect(function() -- baglanti bu bilgisayara ozel: key de ona bagli cikar, gunluk sinir ona gore
+		al.MouseButton1Click:Connect(function()
 			if istiyor then return end
 			istiyor = true
 			not_.TextColor3 = SOLUK
 			de("Bağlantın hazırlanıyor...")
-			local r = indir(SUNUCU .. "/bag?c=" .. cihaz() .. (INGILIZCE and "&d=en" or ""), 10, 2) or ""
-			local jeton, sebep = r:match("^BAG|(%w+)"), r:match("^HAYIR|%w+|(.+)$")
-			local yer = SUNUCU .. "/al" .. (jeton and "/" .. jeton or "") -- cevap yoksa sayfa ne yapilacagini soyler
+			local yer, sebep = baglanti()
 			local ok = not sebep and pcall(function() (setclipboard or toclipboard)(yer) end)
 			if sebep then not_.TextColor3 = rgb(242, 143, 134); de(sebep)
 			elseif ok then de("Bağlantı kopyalandı. Tarayıcına yapıştır, keyini al, buraya yapıştır.")
@@ -384,7 +391,7 @@ if not dogru(anahtar, surum) then
 	yaz(KLASOR .. "/anahtar.txt", anahtar)
 end
 if bitis and bitis > 0 then
-	local sn = math.max(60, bitis - os.time())
+	local sn = math.max(60, bitis - os.time() - fark)
 	bildir("Solstice", T("Keyin ") .. (sn >= 172800 and sn // 86400 .. T(" gün") or sn >= 3600 and sn // 3600 .. T(" saat") or sn // 60 .. T(" dakika")) .. T(" daha geçerli"))
 end
 
@@ -413,6 +420,19 @@ local G = type(getgenv) == "function" and getgenv() or _G
 -- Oyunun kitapligini okuyamayan executor icin hazir veri (veri.txt, ayni anahtarla sifreli). Yalniz script isteyince iner, bir kez; sonra diskten okunur.
 if type(getgenv) == "function" then
 	getgenv().FISCH_SITE = SUNUCU ~= "" and SUNUCU or nil -- anlik kisi sayisi (kod/core_sayac.lua)
+	-- acik script keyin suresini buradan izler (kod/core_key.lua)
+	getgenv().FISCH_KEY = SUNUCU ~= "" and {
+		kalan = function() return bitis and bitis > 0 and bitis - os.time() - fark or nil end, -- saniye; nil: suresiz
+		uzar = function() return uzar end,
+		sor = function() -- "ok" (sure tazelendi), "hayir" ve sebebi, nil: sunucu cevap vermedi
+			local eski, g = IZIN[surum.tuz], gizli
+			IZIN[surum.tuz], cevap = nil, nil
+			sunucudan(anahtar, surum)
+			IZIN[surum.tuz], gizli = IZIN[surum.tuz] or eski, g
+			return cevap, ret
+		end,
+		baglanti = baglanti,
+	} or nil
 	getgenv().FISCH_VERI_AL = function()
 		local eski = oku(KLASOR .. "/veri.txt")
 		local v, b = ayir(indir("veri_surum.txt")), ayir(eski)
