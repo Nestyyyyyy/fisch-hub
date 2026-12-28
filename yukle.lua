@@ -296,6 +296,10 @@ local function sor(neden)
 	local kart = koy("Frame", ekran, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0), Size = UDim2.fromOffset(410, 212), BackgroundColor3 = KOYU, BorderSizePixel = 0, Active = true })
 	koy("UICorner", kart, { CornerRadius = UDim.new(0, 18) })
 	koy("UIStroke", kart, { Color = CIZGI, Thickness = 1 })
+	pcall(function() -- telefon: klavye ekranin alt yarisini kapatir, kart yukarida durur. Yalniz yer: okunamazsa ortada kalir
+		local v = workspace.CurrentCamera.ViewportSize
+		if game:GetService("UserInputService").TouchEnabled == true and math.min(v.X, v.Y) < 600 then kart.AnchorPoint, kart.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 2) end
+	end)
 	koy("Frame", kart, { Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = CIZGI, BorderSizePixel = 0 })
 	local function yazi(x, y, w, h, s, boy, renk, kalin)
 		return koy("TextLabel", kart, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Text = s, TextSize = boy, TextColor3 = renk, Font = kalin and Enum.Font.GothamBold or Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true })
