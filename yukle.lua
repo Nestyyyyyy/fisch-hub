@@ -184,7 +184,7 @@ if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then 
 -- Ilk satir: yapi|boy|tuz|kontrol. Hem surum.txt'de hem paketin basinda var. GitHub dosyalari 5 dakika onbellekte
 -- tutuyor, ikisi farkli surumden gelebilir. Paket hep kendi basligiyla cozulur.
 -- Her oyunun paketi ayri dosyada: apl_paket.txt, apl_surum.txt (Anime Pixel Legends). Fisch'inki on eksiz. Key, resimler ve site ortak.
-local ON = game.GameId == 10774764208 and "apl_" or ""
+local ON = ({ [10774764208] = "apl_", [994732206] = "bf_" })[game.GameId] or ""
 local PAKET = KLASOR .. "/" .. ON .. "paket.txt"
 local SARMA = {} -- tuz -> cozme anahtarinin key sunucusuna kilitli hali (basligin 5. alani, eski surumlerde yok)
 local function ayir(s)
@@ -236,7 +236,7 @@ local function sunucudan(k, v)
 	local sarma = SARMA[v.tuz]
 	if not sarma then ret = "Yeni sürüm indirilemedi. İnternetini kontrol et, sonra tekrar dene."; return false end
 	local iz = onalti(sha256("iz" .. k)):sub(1, 16)
-	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
+	local r = indir(SUNUCU .. "/ac?k=" .. k .. "&c=" .. cihaz() .. "&s=" .. sarma .. "&z=" .. v.tuz .. "&g=" .. (ON == "" and "fisch" or ON:sub(1, -2)) .. (INGILIZCE and "&d=en" or ""), 12, 2) or ""
 	local g, b, t = r:match("^OK|(%x+)|(%d+)|(%d+)")
 	cevap = g and "ok" or r:find("^HAYIR|") and "hayir" or nil
 	if t then uzar, yon, fark = r:find("|al$") ~= nil, r:find("|yon$") ~= nil, tonumber(t) - os.time() end
