@@ -20,6 +20,6 @@ Dosyalar executor'ın `workspace\fisch_hub` klasörüne iner. Sonraki açılış
 
 - Üçüncü taraf script kullanmak Roblox kurallarına aykırıdır, hesabın kapanabilir. Yan hesapta kullan.
 - Roblox şifreni ya da Robux istemez. Bunları isteyen bir kopya görürsen o bu script değildir.
-- Ayarlar ve kayıtlar bilgisayarında kalır, hiçbir yere gönderilmez.
+- Ayarlar ve kayıtlar bilgisayarında kalır. Key sitesine yalnız isimsiz bilgi gider: ülken, hangi oyunda ve kaç kez açtığın, scriptin sürümü, executor adı ve hata yazıları (hata bildirimi ayarlardan kapanır). Roblox adın gönderilmez.
 
 Simgeler: [Lucide](https://lucide.dev) (ISC lisansı).
