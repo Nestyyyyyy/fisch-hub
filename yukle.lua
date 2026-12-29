@@ -137,6 +137,7 @@ local EN = {
 	["Script indirilemedi. Birkaç dakika sonra tekrar dene."] = "Could not download the script. Try again in a few minutes.",
 	["Yeni sürüm açılamadı, önceki sürümle açıldı. Düzeltmesi gelince kendisi yenilenir"] = "The new version could not open, so the previous one did. It updates itself when the fix arrives",
 	[" daha geçerli"] = "",
+	[" daha hazır değil. Solstice şimdilik yalnız Fisch'te çalışıyor."] = " is not ready yet. For now Solstice works in Fisch only.",
 }
 local INGILIZCE = true -- 1.0: herkes Ingilizce baslar, Turkce elle secildiyse ("sec") gecer (kod/dil.lua ile ayni kural)
 do
@@ -185,6 +186,7 @@ if makefolder then pcall(function() if not (isfolder and isfolder(KLASOR)) then 
 -- tutuyor, ikisi farkli surumden gelebilir. Paket hep kendi basligiyla cozulur.
 -- Her oyunun paketi ayri dosyada: apl_paket.txt, apl_surum.txt (Anime Pixel Legends). Fisch'inki on eksiz. Key, resimler ve site ortak.
 local ON = ({ [10774764208] = "apl_", [994732206] = "bf_" })[game.GameId] or ""
+local HAZIRLANAN = ({ apl_ = "Anime Pixel Legends", bf_ = "Blox Fruits" })[ON] -- bitmemis oyun: yalniz yonetici keyi acar (kullanici istegi 29.12). Bitince adini buradan sil
 local PAKET = KLASOR .. "/" .. ON .. "paket.txt"
 local SARMA = {} -- tuz -> cozme anahtarinin key sunucusuna kilitli hali (basligin 5. alani, eski surumlerde yok)
 local function ayir(s)
@@ -393,6 +395,10 @@ local function sor(neden)
 	return sonuc or nil
 end
 local anahtar = sade(oku(KLASOR .. "/anahtar.txt") or "")
+if HAZIRLANAN and SUNUCU ~= "" and not (dogru(anahtar, surum) and yon) then -- key kutusu cikmaz: kimse acilmayacak oyun icin key almaya ugrasmasin
+	if anahtar:sub(1, 3) == "FH-" and not cevap and not bitis then return hata(T(ret or "Key sunucusu cevap vermiyor. Birkaç dakika sonra tekrar dene.")) end -- key okunamadi: yoneticininki de olabilir
+	return bildir("Solstice", HAZIRLANAN .. T(" daha hazır değil. Solstice şimdilik yalnız Fisch'te çalışıyor."))
+end
 if not dogru(anahtar, surum) then
 	anahtar = sor(ret)
 	if not anahtar then return end

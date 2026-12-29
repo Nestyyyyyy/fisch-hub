@@ -2,7 +2,7 @@
 
 Roblox için kişisel yardımcı script. Arayüz Türkçe ve İngilizce (English).
 
-Oyunlar: **Fisch**, **Anime Pixel Legends** ve **Blox Fruits** (yeni, ilk sürüm). Aynı satır üç oyunda da çalışır, script hangi oyunda olduğunu kendisi anlar.
+Şu an **Fisch** oyununda çalışır. Anime Pixel Legends ve Blox Fruits hazırlanıyor, bitince aynı satırla açılacak.
 
 ## Çalıştırma
 
