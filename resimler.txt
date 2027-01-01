@@ -78,3 +78,6 @@ yildiz.png
 isaret.png
 tel1.png
 tel2.png
+i_kilic.png
+i_kurukafa.png
+i_meyve.png
